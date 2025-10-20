@@ -1,0 +1,32 @@
+package ed.jkhapp.controller;
+
+import ed.jkhapp.dto.JwtResponseDto;
+import ed.jkhapp.dto.LoginRequestDto;
+import ed.jkhapp.dto.RegisterRequestDto;
+import ed.jkhapp.service.AuthService;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@CrossOrigin(origins = "http://localhost:3000", maxAge = 3600, allowCredentials = "true")
+@RestController
+@RequestMapping("/api/auth")
+public class AuthController {
+
+    private final AuthService authService;
+
+    public AuthController(AuthService authService) {
+        this.authService = authService;
+    }
+
+    @PostMapping("/signin")
+    public ResponseEntity<JwtResponseDto> authenticateUser(@RequestBody LoginRequestDto loginRequest) {
+        JwtResponseDto jwtResponse = authService.login(loginRequest);
+        return ResponseEntity.ok(jwtResponse);
+    }
+
+    @PostMapping("/signup")
+    public ResponseEntity<?> registerUser(@RequestBody RegisterRequestDto registerRequest) {
+        authService.register(registerRequest);
+        return ResponseEntity.ok("User registered successfully!");
+    }
+}

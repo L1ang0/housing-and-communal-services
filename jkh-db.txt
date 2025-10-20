@@ -1,0 +1,125 @@
+-- Создаем новую базу данных
+CREATE DATABASE IF NOT EXISTS `jkh_app_db` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE `jkh_app_db`;
+
+-- Таблица ролей (всего две роли)
+CREATE TABLE roles (
+    role_id INT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(50) NOT NULL UNIQUE -- 'ROLE_ADMIN', 'ROLE_RESIDENT'
+);
+
+-- Таблица пользователей
+CREATE TABLE users (
+    user_id INT PRIMARY KEY AUTO_INCREMENT,
+    username VARCHAR(100) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL, -- Будем хранить хэш пароля
+    full_name VARCHAR(200),
+    email VARCHAR(150) UNIQUE,
+    phone VARCHAR(30) UNIQUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Связующая таблица для ролей и пользователей
+CREATE TABLE user_roles (
+    user_id INT,
+    role_id INT,
+    PRIMARY KEY (user_id, role_id),
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    FOREIGN KEY (role_id) REFERENCES roles(role_id) ON DELETE CASCADE
+);
+
+-- Таблица жилых помещений (квартиры, дома)
+CREATE TABLE residential_units (
+    unit_id INT PRIMARY KEY AUTO_INCREMENT,
+    address VARCHAR(300) NOT NULL,
+    unit_type ENUM('Квартира', 'Дом') NOT NULL,
+    area DECIMAL(8,2),
+    owner_id INT,
+    FOREIGN KEY (owner_id) REFERENCES users(user_id) ON DELETE SET NULL
+);
+
+-- Таблица лицевых счетов, привязанных к помещениям
+CREATE TABLE accounts (
+    account_id INT PRIMARY KEY AUTO_INCREMENT,
+    account_number VARCHAR(50) UNIQUE NOT NULL,
+    unit_id INT,
+    balance DECIMAL(12,2) DEFAULT 0.00,
+    FOREIGN KEY (unit_id) REFERENCES residential_units(unit_id) ON DELETE CASCADE
+);
+
+-- Таблица услуг (вода, газ, электричество и т.д.)
+CREATE TABLE services (
+    service_id INT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL,
+    unit_of_measurement VARCHAR(20), -- 'кв.м.', 'куб.м.', 'кВт·ч'
+    description TEXT
+);
+
+-- Таблица тарифов на услуги
+CREATE TABLE tariffs (
+    tariff_id INT PRIMARY KEY AUTO_INCREMENT,
+    service_id INT,
+    price_per_unit DECIMAL(12,4),
+    start_date DATE,
+    end_date DATE,
+    FOREIGN KEY (service_id) REFERENCES services(service_id) ON DELETE CASCADE
+);
+
+-- Таблица квитанций на оплату
+CREATE TABLE invoices (
+    invoice_id INT PRIMARY KEY AUTO_INCREMENT,
+    account_id INT,
+    period_start DATE,
+    period_end DATE,
+    total_amount DECIMAL(14,2),
+    status ENUM('Выставлена', 'Оплачена', 'Просрочена') DEFAULT 'Выставлена',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (account_id) REFERENCES accounts(account_id) ON DELETE CASCADE
+);
+
+-- Детализация квитанции (какие услуги в нее вошли)
+CREATE TABLE invoice_details (
+    invoice_detail_id INT PRIMARY KEY AUTO_INCREMENT,
+    invoice_id INT,
+    service_id INT,
+    consumption DECIMAL(10, 2), -- Объем потребления (например, 5 куб.м. воды)
+    amount DECIMAL(12, 2), -- Сумма по этой конкретной услуге
+    FOREIGN KEY (invoice_id) REFERENCES invoices(invoice_id) ON DELETE CASCADE,
+    FOREIGN KEY (service_id) REFERENCES services(service_id)
+);
+
+-- Таблица платежей
+CREATE TABLE payments (
+    payment_id INT PRIMARY KEY AUTO_INCREMENT,
+    invoice_id INT,
+    amount DECIMAL(14,2),
+    payment_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    payment_method ENUM('Онлайн', 'Банк', 'Терминал'),
+    FOREIGN KEY (invoice_id) REFERENCES invoices(invoice_id)
+);
+
+-- Таблица заявок от жителей (ремонт, справки и т.д.)
+CREATE TABLE requests (
+    request_id INT PRIMARY KEY AUTO_INCREMENT,
+    user_id INT,
+    title VARCHAR(200),
+    description TEXT,
+    status ENUM('Открыта','В работе','Выполнена', 'Отклонена') DEFAULT 'Открыта',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+-- Таблица уведомлений для пользователей
+CREATE TABLE notifications (
+    notification_id INT PRIMARY KEY AUTO_INCREMENT,
+    user_id INT,
+    title VARCHAR(255),
+    message TEXT,
+    is_read BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+-- Заполняем роли
+INSERT INTO `roles` (`name`) VALUES ('ROLE_ADMIN'), ('ROLE_RESIDENT');

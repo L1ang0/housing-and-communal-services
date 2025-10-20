@@ -1,0 +1,101 @@
+import { createBrowserRouter } from 'react-router-dom';
+import { BaseLayout } from './layouts/base-layout';
+
+import { NotFoundPage } from '../pages/not-found/page';
+
+import { AboutPage } from '../pages/static/about';
+import { ContactsPage } from '../pages/static/contacts';
+import { PrivacyPage } from '../pages/static/privacy';
+import { MyProfilePage } from '../pages/users/MyProfilePage';
+import { MyProfileEditPage } from '../pages/users/MyProfileEditPage';
+
+import { HomePage } from '../pages/home/HomePage';
+import { UsersPage } from '../pages/users/UsersPage';
+import { LoginPage } from '../pages/auth/LoginPage';
+import { RegisterPage } from '../pages/auth/RegisterPage';
+import { ProfilePage } from '../pages/users/ProfilePage';
+import { UserEditPage } from '../pages/users/UserEditPage';
+import { TermsOfUsePage } from '../pages/static/terms';
+import { ServicesPage } from '../pages/static/ServicesPage';
+import { BlogPage } from '../pages/static/BlogPage';
+
+export const router = createBrowserRouter([
+  {
+    path: '/',
+    element: <BaseLayout />,
+    errorElement: <NotFoundPage />,
+    children: [
+      {
+        index: true,
+        element: <HomePage />,
+      },
+
+      {
+        path: 'users',
+        element: <UsersPage />,
+      },
+      {
+        path: 'profile',
+        element: <MyProfilePage />,
+      },
+      {
+        path: 'profile/:id',
+        element: <ProfilePage />,
+      },
+      {
+        path: 'profile/edit',
+        element: <MyProfileEditPage />,
+      },
+      {
+        path: 'profile/:id',
+        element: <ProfilePage />,
+      },
+      {
+        path: 'profile/:id/edit',
+        element: <UserEditPage />,
+      },
+      {
+        path: 'auth',
+        children: [
+          {
+            path: 'login',
+            element: <LoginPage/>,
+          },
+          {
+            path: 'register',
+            element: <RegisterPage/>,
+          },
+        ]
+      },
+      {
+        path: 'about',
+        element: <AboutPage/>
+      },
+      {
+        path: 'contacts',
+        element: <ContactsPage/>
+      }, 
+      {
+        path: 'privacy',
+        element: <PrivacyPage/>  
+      },
+      {
+        path: 'terms',
+        element: <TermsOfUsePage/>
+      },
+      {
+        path: 'services',
+        element: <ServicesPage/>
+      },
+      {
+        path: 'Blog',
+        element: <BlogPage/>
+      },
+      // TODO: В будущем здесь появятся новые маршруты:
+      // - /requests (заявки)
+      // - /invoices (счета и квитанции)
+      // - /notifications (уведомления)
+      // - /admin (панель администратора)
+    ],
+  },
+]);
