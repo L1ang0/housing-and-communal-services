@@ -23,7 +23,7 @@ import { getMyNotifications, markAsRead } from '../../shared/api/notifications';
 export function Header() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, isAuthenticated, logout, isAdmin, loading } = useAuth();
+  const { user, isAuthenticated, logout, isAdmin, isEmployee, loading } = useAuth();
   const [profileAnchorEl, setProfileAnchorEl] = useState(null);
   const [currentTime, setCurrentTime] = useState(new Date());
   const [hoveredElement, setHoveredElement] = useState(null);
@@ -31,6 +31,7 @@ export function Header() {
   const [notifications, setNotifications] = useState([]);
   const [loadingNotifications, setLoadingNotifications] = useState(false);
   const status = useActivity();
+  const unreadCount = notifications.filter(n => !n.read).length;
 
   // Загружаем уведомления, когда пользователь залогинен
   useEffect(() => {
@@ -65,8 +66,6 @@ export function Header() {
     }
   };
 
-  const unreadCount = notifications.filter(n => !n.read).length;
-
   // --- Пункты навигации ---
   const navItems = [
     { name: 'Главная', path: '/', icon: <HomeIcon /> },
@@ -74,6 +73,10 @@ export function Header() {
     { name: 'Счета', path: '/invoices', icon: <ReceiptIcon /> },
   ];
 
+  if (isEmployee) {
+    // В будущем здесь можно добавить кнопки, специфичные для сотрудника
+    // Например: navItems.push({ name: 'Обработка заявок', path: '/employee/requests', icon: <WorkIcon /> });
+  }
   if (isAdmin) {
     navItems.push({ name: 'Пользователи', path: '/users', icon: <PeopleAltIcon /> });
   }
@@ -166,7 +169,12 @@ export function Header() {
     >
       <Toolbar sx={{ 
         justifyContent: 'space-between', 
-        height: '80px',
+        height: {
+          xs: '100px',
+          sm: '100px',
+          md: '100px', // На средних экранах ширина будет по гриду
+          lg: '80px'  // Фиксированная ширина на больших экранах
+        },
         position: 'relative'
       }}>
         {/* Логотип с исправленным изображением */}
@@ -561,222 +569,344 @@ export function Header() {
     </Typography>
   </Box>
 </Box>
+{/* Блок пользователя */}
+<Box
+  sx={{
+    display: 'flex',
+    alignItems: 'center',
+    gap: 2,
+    position: 'absolute',
+    right: 16,
+    zIndex: 2,
+  }}
+>
+  {loading ? (
+    <CircularProgress size={24} color="inherit" />
+  ) : isAuthenticated && user ? (
+    <>
+      {/* Аватарка с индикатором онлайн-статуса */}
+      <Tooltip title="Профиль">
+        <IconButton
+          onClick={handleProfileClick}
+          sx={{
+            p: 0,
+            '&:hover': { transform: 'scale(1.1)' },
+            transition: 'transform 0.3s ease',
+            border: '2px solid rgba(255, 255, 255, 0.3)',
+            borderRadius: '50%',
+            backgroundColor: 'rgba(255, 255, 255, 0.1)',
+            backdropFilter: 'blur(10px)',
+            position: 'relative',
+          }}
+        >
+          <StyledBadge
+            overlap="circular"
+            anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+            variant="dot"
+            status={status}
+          >
+            <Avatar
+              src={
+                user.avatarUrl
+                  ? `http://localhost:8080${user.avatarUrl}`
+                  : undefined
+              }
+              alt={user.fullName || ''}
+              sx={{
+                width: 65,
+                height: 65,
+                border: '2px solid white',
+                backgroundColor: 'rgba(255, 255, 255, 0.2)',
+              }}
+            >
+              {user.fullName?.charAt(0)}
+            </Avatar>
+          </StyledBadge>
+        </IconButton>
+      </Tooltip>
 
-        {/* Блок пользователя */}
-        <Box sx={{ 
-          display: 'flex', 
-          alignItems: 'center', 
-          gap: 2,
+      {/* Иконка уведомлений прямо на аватарке (слева) */}
+      <Box
+        sx={{
           position: 'absolute',
-          right: 16,
-          zIndex: 2
-        }}>
-          {loading ? (
-            // Пока идет первоначальная проверка, показываем спиннер
-            <CircularProgress size={24} color="inherit" />
-          ) : isAuthenticated && user ? (
-            <>
-            <Tooltip title="Уведомления">
-                <IconButton color="primary" onClick={(e) => setNotificationsAnchorEl(e.currentTarget)}>
-                  <Badge badgeContent={unreadCount} color="error">
-                    <NotificationsIcon />
-                  </Badge>
-                </IconButton>
-              </Tooltip>
-              <Popover
-                open={Boolean(notificationsAnchorEl)}
-                anchorEl={notificationsAnchorEl}
-                onClose={() => setNotificationsAnchorEl(null)}
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-                transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-                PaperProps={{ sx: { width: 360, borderRadius: 2, mt: 1.5, boxShadow: '0 8px 24px rgba(0,0,0,0.12)' } }}
-              >
-                <Box sx={{ p: 2, borderBottom: '1px solid #eee' }}>
-                  <Typography variant="h6">Уведомления</Typography>
-                </Box>
-                {loadingNotifications ? (
-                    <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}><CircularProgress /></Box>
-                ) : (
-                    <List sx={{ maxHeight: 400, overflow: 'auto', p: 1 }}>
-                    {notifications.length > 0 ? notifications.map(n => (
-                        <ListItem key={n.id} divider sx={{ bgcolor: n.read ? 'transparent' : '#e3f2fd', borderRadius: 2, mb: 1, alignItems: 'flex-start' }}>
-                        <ListItemText
-                            primary={<Typography variant="body2" fontWeight="bold">{n.title}</Typography>}
-                            secondary={
-                            <>
-                                <Typography component="span" variant="body2" color="text.secondary">{n.message}</Typography>
-                                <Typography component="span" variant="caption" display="block" sx={{ mt: 0.5 }}>{formatDate(n.createdAt)}</Typography>
-                            </>
-                            }
-                        />
-                        {!n.read && (
-                            <Tooltip title="Пометить как прочитанное">
-                            <IconButton edge="end" size="small" onClick={() => handleMarkAsRead(n.id)}>
-                                <MarkEmailReadIcon fontSize="small" />
-                            </IconButton>
-                            </Tooltip>
-                        )}
-                        </ListItem>
-                    )) : (
-                        <Typography sx={{ p: 2, textAlign: 'center', color: 'text.secondary' }}>Нет новых уведомлений</Typography>
-                    )}
-                    </List>
-                )}
-              </Popover>
-            <Tooltip title="Профиль">
-              <IconButton
-                  onClick={handleProfileClick} 
-                  sx={{ 
-                    p: 0,
-                    '&:hover': {
-                      transform: 'scale(1.1)',
-                    },
-                    transition: 'transform 0.3s ease',
-                    border: '2px solid rgba(255, 255, 255, 0.3)',
-                    borderRadius: '50%',
-                    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-                    backdropFilter: 'blur(10px)'
-                  }}
-                >
-                  <StyledBadge
-                  overlap="circular"
-                  anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-                  variant="dot"
-                  status={status}
-                >
-                    <Avatar
-                       src={user.avatarUrl ? `http://localhost:8080${user.avatarUrl}` : undefined}
-                       alt={user.fullName || ''}
-                      sx={{ 
-                        width: 65, 
-                        height: 65, 
-                        border: '2px solid white',
-                        backgroundColor: 'rgba(255, 255, 255, 0.2)'
-                      }}
-                    >
-                      {user.fullName?.charAt(0)}
-                    </Avatar>
-                  </StyledBadge>
-                </IconButton>
-              </Tooltip>
-              <Menu
-                anchorEl={profileAnchorEl}
-                open={profileOpen}
-                onClose={handleProfileClose}
-                sx={{ 
-                  mt: 1.5,
-                  '& .MuiPaper-root': {
-                    borderRadius: '16px',
-                    boxShadow: '0 10px 40px rgba(0, 0, 0, 0.15)',
-                    minWidth: 200,
-                    background: 'linear-gradient(135deg, #fff 0%, #f8f9fa 100%)',
-                  }
-                }}
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-                transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-              >
-                <Box sx={{ px: 2, py: 1.5, textAlign: 'center', background: 'linear-gradient(135deg, #42a5f5 0%, #1976d2 100%)', color: 'white', borderRadius: '16px 16px 0 0' }}>
-                  <Typography fontWeight="bold" fontSize="16px">{user.fullName}</Typography>
-                  <Typography variant="body2" sx={{ opacity: 0.9, fontSize: '12px' }}>{user.email}</Typography>
-                </Box>
-                <Divider />
-                <MenuItem 
-                  component={Link} 
-                  to="/profile" 
-                  onClick={handleProfileClose}
-                  sx={{
-                    py: 1.5,
-                    '&:hover': {
-                      backgroundColor: 'rgba(25, 118, 210, 0.08)',
-                      transform: 'translateX(4px)',
-                    },
-                    transition: 'all 0.2s ease',
-                  }}
-                >
-                  <ListItemIcon><AccountCircleIcon fontSize="small" color="primary" /></ListItemIcon>
-                  Мой профиль
-                </MenuItem>
-                <MenuItem 
-                  component={Link} 
-                  to="/profile/edit" 
-                  onClick={handleProfileClose}
-                  sx={{
-                    py: 1.5,
-                    '&:hover': {
-                      backgroundColor: 'rgba(25, 118, 210, 0.08)',
-                      transform: 'translateX(4px)',
-                    },
-                    transition: 'all 0.2s ease',
-                  }}
-                >
-                  <ListItemIcon><SettingsIcon fontSize="small" color="primary" /></ListItemIcon>
-                  Настройки профиля
-                </MenuItem>
-                <Divider />
-                <MenuItem 
-                  onClick={handleLogout} 
-                  sx={{ 
-                    py: 1.5,
-                    color: 'error.main',
-                    '&:hover': {
-                      backgroundColor: 'rgba(211, 47, 47, 0.08)',
-                      transform: 'translateX(4px)',
-                    },
-                    transition: 'all 0.2s ease',
-                  }}
-                >
-                  <ListItemIcon><LogoutIcon fontSize="small" color="error" /></ListItemIcon>
-                  Выйти
-                </MenuItem>
-              </Menu>
-            </>
-          ) : (
-                // Красивая кнопка входа для неавторизованного пользователя
-                <Button
-                component={Link} 
-                to="/auth/login"
-                variant="outlined"
-                startIcon={<LoginIcon sx={{ fontSize: '20px' }} />}
-                sx={{ 
-                  borderRadius: '16px', 
-                  textTransform: 'none', 
-                  fontWeight: 600,
-                  backgroundColor: 'rgba(255, 255, 255, 0.1)',
-                  color: 'white',
-                  border: '1.5px solid rgba(255, 255, 255, 0.3)',
-                  px: 2.5,
-                  py: 1,
-                  minWidth: 'auto',
-                  fontSize: '0.9rem',
-                  backdropFilter: 'blur(10px)',
-                  position: 'relative',
-                  overflow: 'hidden',
-                  '&:hover': {
-                    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-                    border: '1.5px solid rgba(255, 255, 255, 0.5)',
-                    transform: 'translateY(-1px)',
-                    boxShadow: '0 4px 15px rgba(255, 255, 255, 0.2)',
-                  },
-                  '&::before': {
-                    content: '""',
-                    position: 'absolute',
-                    top: 0,
-                    left: '-100%',
-                    width: '100%',
-                    height: '100%',
-                    background: 'linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent)',
-                    transition: 'left 0.5s ease',
-                  },
-                  '&:hover::before': {
-                    left: '100%',
-                  },
-                  transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                }}
-              >
-                Войти
-              </Button>
-            )}
+          top: '85%',
+          right: 45,
+          transform: 'translateY(-50%)',
+        }}
+      >
+        <Tooltip title="Уведомления">
+          <IconButton
+            color="primary"
+            onClick={(e) => setNotificationsAnchorEl(e.currentTarget)}
+            sx={{
+              backgroundColor: 'white',
+              width: 25,
+              height: 25,
+              border: '2px solid white',
+              '&:hover': {
+                backgroundColor: '#f5f5f5',
+                transform: 'scale(1.1)',
+              },
+              transition: 'all 0.2s ease',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+            }}
+          >
+            <Badge
+              badgeContent={unreadCount}
+              color="error"
+              sx={{
+                '& .MuiBadge-badge': {
+                  fontSize: '0.7rem',
+                  height: '16px',
+                  minWidth: '16px',
+                },
+              }}
+            >
+              <NotificationsIcon sx={{ fontSize: '20px' }} />
+            </Badge>
+          </IconButton>
+        </Tooltip>
+      </Box>
+
+      {/* Поповер уведомлений — теперь слева от аватарки */}
+      <Popover
+        open={Boolean(notificationsAnchorEl)}
+        onClose={() => setNotificationsAnchorEl(null)}
+        anchorEl={notificationsAnchorEl}
+        anchorOrigin={{
+          vertical: 'center',
+          horizontal: 'left',
+        }}
+        transformOrigin={{
+          vertical: 'center',
+          horizontal: 'right',
+        }}
+        sx={{
+          '& .MuiPaper-root': {
+            mt: 0,
+            ml: -2,
+            borderRadius: 3,
+            boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
+            overflow: 'hidden',
+          },
+        }}
+      >
+        <Box sx={{ p: 2, borderBottom: '1px solid #eee' }}>
+          <Typography variant="h6">Уведомления</Typography>
+        </Box>
+        {loadingNotifications ? (
+          <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
+            <CircularProgress />
           </Box>
+        ) : (
+          <List sx={{ maxHeight: 400, overflow: 'auto', p: 1 }}>
+            {notifications.length > 0 ? (
+              notifications.map((n) => (
+                <ListItem
+                  key={n.id}
+                  divider
+                  sx={{
+                    bgcolor: n.read ? 'transparent' : '#e3f2fd',
+                    borderRadius: 2,
+                    mb: 1,
+                    alignItems: 'flex-start',
+                  }}
+                >
+                  <ListItemText
+                    primary={
+                      <Typography variant="body2" fontWeight="bold">
+                        {n.title}
+                      </Typography>
+                    }
+                    secondary={
+                      <>
+                        <Typography
+                          component="span"
+                          variant="body2"
+                          color="text.secondary"
+                        >
+                          {n.message}
+                        </Typography>
+                        <Typography
+                          component="span"
+                          variant="caption"
+                          display="block"
+                          sx={{ mt: 0.5 }}
+                        >
+                          {formatDate(n.createdAt)}
+                        </Typography>
+                      </>
+                    }
+                  />
+                  {!n.read && (
+                    <Tooltip title="Пометить как прочитанное">
+                      <IconButton
+                        edge="end"
+                        size="small"
+                        onClick={() => handleMarkAsRead(n.id)}
+                      >
+                        <MarkEmailReadIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  )}
+                </ListItem>
+              ))
+            ) : (
+              <Typography
+                sx={{
+                  p: 2,
+                  textAlign: 'center',
+                  color: 'text.secondary',
+                }}
+              >
+                Нет новых уведомлений
+              </Typography>
+            )}
+          </List>
+        )}
+      </Popover>
+
+      {/* Меню профиля */}
+      <Menu
+        anchorEl={profileAnchorEl}
+        open={profileOpen}
+        onClose={handleProfileClose}
+        sx={{
+          mt: 1.5,
+          '& .MuiPaper-root': {
+            borderRadius: '16px',
+            boxShadow: '0 10px 40px rgba(0, 0, 0, 0.15)',
+            minWidth: 200,
+            background: 'linear-gradient(135deg, #fff 0%, #f8f9fa 100%)',
+          },
+        }}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+      >
+        <Box
+          sx={{
+            px: 2,
+            py: 1.5,
+            textAlign: 'center',
+            background:
+              'linear-gradient(135deg, #42a5f5 0%, #1976d2 100%)',
+            color: 'white',
+            borderRadius: '16px 16px 0 0',
+          }}
+        >
+          <Typography fontWeight="bold" fontSize="16px">
+            {user.fullName}
+          </Typography>
+          <Typography
+            variant="body2"
+            sx={{ opacity: 0.9, fontSize: '12px' }}
+          >
+            {user.email}
+          </Typography>
+        </Box>
+        <Divider />
+        <MenuItem
+          component={Link}
+          to="/profile"
+          onClick={handleProfileClose}
+          sx={{
+            py: 1.5,
+            '&:hover': {
+              backgroundColor: 'rgba(25, 118, 210, 0.08)',
+              transform: 'translateX(4px)',
+            },
+            transition: 'all 0.2s ease',
+          }}
+        >
+          <ListItemIcon>
+            <AccountCircleIcon fontSize="small" color="primary" />
+          </ListItemIcon>
+          Мой профиль
+        </MenuItem>
+        <MenuItem
+          component={Link}
+          to="/profile/edit"
+          onClick={handleProfileClose}
+          sx={{
+            py: 1.5,
+            '&:hover': {
+              backgroundColor: 'rgba(25, 118, 210, 0.08)',
+              transform: 'translateX(4px)',
+            },
+            transition: 'all 0.2s ease',
+          }}
+        >
+          <ListItemIcon>
+            <SettingsIcon fontSize="small" color="primary" />
+          </ListItemIcon>
+          Настройки профиля
+        </MenuItem>
+        <Divider />
+        <MenuItem
+          onClick={handleLogout}
+          sx={{
+            py: 1.5,
+            color: 'error.main',
+            '&:hover': {
+              backgroundColor: 'rgba(211, 47, 47, 0.08)',
+              transform: 'translateX(4px)',
+            },
+            transition: 'all 0.2s ease',
+          }}
+        >
+          <ListItemIcon>
+            <LogoutIcon fontSize="small" color="error" />
+          </ListItemIcon>
+          Выйти
+        </MenuItem>
+      </Menu>
+    </>
+  ) : (
+    <Button
+      component={Link}
+      to="/auth/login"
+      variant="outlined"
+      startIcon={<LoginIcon sx={{ fontSize: '20px' }} />}
+      sx={{
+        borderRadius: '16px',
+        textTransform: 'none',
+        fontWeight: 600,
+        backgroundColor: 'rgba(255, 255, 255, 0.1)',
+        color: 'white',
+        border: '1.5px solid rgba(255, 255, 255, 0.3)',
+        px: 2.5,
+        py: 1,
+        minWidth: 'auto',
+        fontSize: '0.9rem',
+        backdropFilter: 'blur(10px)',
+        position: 'relative',
+        overflow: 'hidden',
+        '&:hover': {
+          backgroundColor: 'rgba(255, 255, 255, 0.2)',
+          border: '1.5px solid rgba(255, 255, 255, 0.5)',
+          transform: 'translateY(-1px)',
+          boxShadow: '0 4px 15px rgba(255, 255, 255, 0.2)',
+        },
+        '&::before': {
+          content: '""',
+          position: 'absolute',
+          top: 0,
+          left: '-100%',
+          width: '100%',
+          height: '100%',
+          background:
+            'linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent)',
+          transition: 'left 0.5s ease',
+        },
+        '&:hover::before': { left: '100%' },
+        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+      }}
+    >
+      Войти
+    </Button>
+  )}
+</Box>
+
       </Toolbar>
     </AppBar>
   );

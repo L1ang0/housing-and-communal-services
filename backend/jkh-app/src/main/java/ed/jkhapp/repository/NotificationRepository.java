@@ -13,12 +13,7 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
      * @param userId ID пользователя.
      * @return Список уведомлений.
      */
-    List<Notification> findByUser_IdOrderByCreatedAtDesc(Long userId);
+    List<Notification> findByUser_IdOrderByCreatedAtDesc(Long userId); // Этот метод не трогаем
 
-    /**
-     * Находит все непрочитанные уведомления для пользователя.
-     * @param userId ID пользователя.
-     * @return Список непрочитанных уведомлений.
-     */
-    List<Notification> findByUser_IdAndIsReadFalseOrderByCreatedAtDesc(Long userId);
+
 }

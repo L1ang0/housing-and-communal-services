@@ -6,11 +6,13 @@ const API_URL = 'http://localhost:8080/api/users';
 // Мы экспортируем не объект userApi, а функции напрямую для удобства
 // axios уже настроен с interceptor'ом в auth.js, поэтому токен будет подставляться автоматически
 
+
 export const enableUser = (id) => axios.put(`${API_URL}/${id}/enable`);
 export const disableUser = (id) => axios.put(`${API_URL}/${id}/disable`);
-export const grantAdmin = (id) => axios.post(`${API_URL}/${id}/grant-admin`);
-export const revokeAdmin = (id) => axios.post(`${API_URL}/${id}/revoke-admin`);
 
+export const updateUserRoles = (userId, roles) => {
+  return axios.put(`${API_URL}/${userId}/roles`, roles);
+};
 /**
  * Получает список всех пользователей (для админа)
  */

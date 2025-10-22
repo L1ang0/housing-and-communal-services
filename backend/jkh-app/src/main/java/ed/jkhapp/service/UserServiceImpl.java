@@ -25,7 +25,6 @@ public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
-
     private final FileStorageService fileStorageService;
 
     public UserServiceImpl(UserRepository userRepository, RoleRepository roleRepository, FileStorageService fileStorageService) {
@@ -129,45 +128,74 @@ public class UserServiceImpl implements UserService {
         userRepository.deleteById(id);
     }
 
-    @Override
+//    @Override
+//    @Transactional
+//    public void changeUserRole(Long id, ERole roleToChange, boolean grant) {
+//        User user = userRepository.findById(id)
+//                .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
+//
+//        // Находим обе роли в базе данных заранее
+//        Role adminRole = roleRepository.findByName(ERole.ROLE_ADMIN)
+//                .orElseThrow(() -> new RuntimeException("Error: Role 'ROLE_ADMIN' is not found."));
+//        Role residentRole = roleRepository.findByName(ERole.ROLE_RESIDENT)
+//                .orElseThrow(() -> new RuntimeException("Error: Role 'ROLE_RESIDENT' is not found."));
+//
+//        // Создаем новый, пустой набор ролей для пользователя
+//        Set<Role> newRoles = new HashSet<>();
+//
+//        if (grant) {
+//            // Если мы назначаем админа (grant=true и roleToChange=ROLE_ADMIN)
+//            if (roleToChange == ERole.ROLE_ADMIN) {
+//                // Кладем в новый набор только роль админа
+//                newRoles.add(adminRole);
+//            }
+//        } else {
+//            // Если мы снимаем права админа (grant=false и roleToChange=ROLE_ADMIN)
+//            if (roleToChange == ERole.ROLE_ADMIN) {
+//                // Проверяем, что не снимаем с себя права
+//                Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+//                UserDetailsImpl currentUser = (UserDetailsImpl) authentication.getPrincipal();
+//                if (currentUser.getId().equals(id)) {
+//                    throw new BadRequestException("You cannot revoke your own admin rights.");
+//                }
+//                // Кладем в новый набор только роль жильца
+//                newRoles.add(residentRole);
+//            }
+//        }
+//
+//        // Полностью заменяем старый набор ролей новым
+//        user.setRoles(newRoles);
+//
+//        userRepository.save(user);
+//    }
+
     @Transactional
-    public void changeUserRole(Long id, ERole roleToChange, boolean grant) {
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
-
-        // Находим обе роли в базе данных заранее
-        Role adminRole = roleRepository.findByName(ERole.ROLE_ADMIN)
-                .orElseThrow(() -> new RuntimeException("Error: Role 'ROLE_ADMIN' is not found."));
-        Role residentRole = roleRepository.findByName(ERole.ROLE_RESIDENT)
-                .orElseThrow(() -> new RuntimeException("Error: Role 'ROLE_RESIDENT' is not found."));
-
-        // Создаем новый, пустой набор ролей для пользователя
-        Set<Role> newRoles = new HashSet<>();
-
-        if (grant) {
-            // Если мы назначаем админа (grant=true и roleToChange=ROLE_ADMIN)
-            if (roleToChange == ERole.ROLE_ADMIN) {
-                // Кладем в новый набор только роль админа
-                newRoles.add(adminRole);
-            }
-        } else {
-            // Если мы снимаем права админа (grant=false и roleToChange=ROLE_ADMIN)
-            if (roleToChange == ERole.ROLE_ADMIN) {
-                // Проверяем, что не снимаем с себя права
-                Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-                UserDetailsImpl currentUser = (UserDetailsImpl) authentication.getPrincipal();
-                if (currentUser.getId().equals(id)) {
-                    throw new BadRequestException("You cannot revoke your own admin rights.");
-                }
-                // Кладем в новый набор только роль жильца
-                newRoles.add(residentRole);
-            }
+    public UserDto updateUserRoles(Long userId, Set<String> strRoles) {
+        // Проверяем, что админ не пытается изменить свои собственные роли через этот метод
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        UserDetailsImpl currentUser = (UserDetailsImpl) authentication.getPrincipal();
+        if (currentUser.getId().equals(userId)) {
+            throw new BadRequestException("Admins cannot change their own roles through this endpoint.");
         }
 
-        // Полностью заменяем старый набор ролей новым
-        user.setRoles(newRoles);
+        // Находим пользователя
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
 
-        userRepository.save(user);
+        // Преобразуем строки ("ROLE_ADMIN") в объекты Role
+        Set<Role> roles = strRoles.stream()
+                .map(roleName -> {
+                    ERole eRole = ERole.valueOf(roleName);
+                    return roleRepository.findByName(eRole)
+                            .orElseThrow(() -> new RuntimeException("Error: Role '" + roleName + "' is not found."));
+                })
+                .collect(Collectors.toSet());
+
+        // Устанавливаем новый набор ролей
+        user.setRoles(roles);
+        User updatedUser = userRepository.save(user);
+
+        return mapToDto(updatedUser);
     }
 
     @Override

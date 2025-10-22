@@ -59,6 +59,7 @@ public class NotificationService {
         if (!notification.getUser().getId().equals(userId)) {
             throw new SecurityException("Permission denied.");
         }
+        // Этот вызов теперь соответствует новому сеттеру setRead()
         notification.setRead(true);
         notificationRepository.save(notification);
     }

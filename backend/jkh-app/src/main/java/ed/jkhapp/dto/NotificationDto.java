@@ -7,7 +7,7 @@ public record NotificationDto(
         Long id,
         String title,
         String message,
-        boolean isRead,
+        boolean read,
         String createdAt
 ) {
 }

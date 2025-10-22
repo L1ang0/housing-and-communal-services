@@ -15,6 +15,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @CrossOrigin(origins = "http://localhost:3000", maxAge = 3600)
 @RestController
@@ -57,19 +58,26 @@ public class UserController {
         return ResponseEntity.ok(users);
     }
 
-    @PostMapping("/{id}/grant-admin")
+    @PutMapping("/{id}/roles")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> grantAdminRole(@PathVariable Long id) {
-        userService.changeUserRole(id, ERole.ROLE_ADMIN, true);
-        return ResponseEntity.ok(new MessageResponseDto("Admin role granted."));
+    public ResponseEntity<UserDto> updateUserRoles(@PathVariable Long id, @RequestBody Set<String> roles) {
+        UserDto updatedUser = userService.updateUserRoles(id, roles);
+        return ResponseEntity.ok(updatedUser);
     }
 
-    @PostMapping("/{id}/revoke-admin")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> revokeAdminRole(@PathVariable Long id) {
-        userService.changeUserRole(id, ERole.ROLE_ADMIN, false);
-        return ResponseEntity.ok(new MessageResponseDto("Admin role revoked."));
-    }
+//    @PostMapping("/{id}/grant-admin")
+//    @PreAuthorize("hasRole('ADMIN')")
+//    public ResponseEntity<?> grantAdminRole(@PathVariable Long id) {
+//        userService.changeUserRole(id, ERole.ROLE_ADMIN, true);
+//        return ResponseEntity.ok(new MessageResponseDto("Admin role granted."));
+//    }
+//
+//    @PostMapping("/{id}/revoke-admin")
+//    @PreAuthorize("hasRole('ADMIN')")
+//    public ResponseEntity<?> revokeAdminRole(@PathVariable Long id) {
+//        userService.changeUserRole(id, ERole.ROLE_ADMIN, false);
+//        return ResponseEntity.ok(new MessageResponseDto("Admin role revoked."));
+//    }
 
     @PutMapping("/{id}/enable") // <-- Убедитесь, что это PUT
     @PreAuthorize("hasRole('ADMIN')")

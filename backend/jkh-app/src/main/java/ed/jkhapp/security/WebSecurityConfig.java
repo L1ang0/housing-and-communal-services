@@ -57,28 +57,36 @@ public class WebSecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-                .cors(Customizer.withDefaults())
-                .csrf(csrf -> csrf.disable())
-                .exceptionHandling(exception -> exception.authenticationEntryPoint(unauthorizedHandler))
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)) // JWT = без состояний
+                .cors(Customizer.withDefaults()) // Включаем CORS
+                .csrf(csrf -> csrf.disable()) // Отключаем CSRF
+                .exceptionHandling(exception -> exception.authenticationEntryPoint(unauthorizedHandler)) // Настраиваем обработку ошибок
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)) // Говорим, что сессии не используем (т.к. JWT)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/**").permitAll() // Разрешаем всё, что связано с аутентификацией
-                        .requestMatchers("/uploads/**", "/favicon.ico").permitAll()
-                        .anyRequest().authenticated() // Все остальные запросы требуют токен
+                        // Сначала разрешаем публичные эндпоинты
+                        .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/uploads/**").permitAll()
+                        .requestMatchers("/favicon.ico").permitAll()
+                        .requestMatchers("/notifications/**").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/blog/**").permitAll()
+                        .requestMatchers("/blog/**").authenticated()
+                        // Все остальные запросы должны быть аутентифицированы
+                        .anyRequest().authenticated()
                 );
 
+        // Добавляем наш JWT фильтр в цепочку
         http.authenticationProvider(authenticationProvider());
         http.addFilterBefore(authenticationJwtTokenFilter(), UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
+    // --- КОНЕЦ ГЛАВНОГО ИСПРАВЛЕНИЯ ---
 
     @Bean
     public WebMvcConfigurer corsConfigurer() {
         return new WebMvcConfigurer() {
             @Override
             public void addCorsMappings(CorsRegistry registry) {
-                registry.addMapping("/api/**")
+                registry.addMapping("/**") // <-- Применяем ко всем путям для надежности
                         .allowedOrigins("http://localhost:3000")
                         .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                         .allowedHeaders("*")
