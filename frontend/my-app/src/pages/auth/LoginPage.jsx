@@ -1,24 +1,38 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react'; 
+import { Link, useNavigate, useLocation } from 'react-router-dom'; 
 import { 
   TextField, Button, Typography, Paper, Divider,
-  InputAdornment, IconButton, Alert
+  InputAdornment, IconButton, Alert, Checkbox, 
+  FormControlLabel
 } from '@mui/material';
 import { 
   Person as PersonIcon, Lock as LockIcon,
   Visibility, VisibilityOff
 } from '@mui/icons-material';
-import { login as apiLogin } from '../../shared/api/auth'; // Переименовали импорт
+import { login as apiLogin } from '../../shared/api/auth'; 
 import Box from '@mui/material/Box';
-import { useAuth } from '../../shared/hooks/useAuth'; // <-- Импортируем наш новый хук
+import { useAuth } from '../../shared/hooks/useAuth'; 
 
 export function LoginPage() {
   const { login } = useAuth(); // <-- Получаем функцию login из контекста
-  const [username, setUsername] = useState('');
+  const [username, setUsername] = useState(() => localStorage.getItem('rememberedUsername') || '');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(() => !!localStorage.getItem('rememberedUsername'));
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const location = useLocation();
   const navigate = useNavigate();
+
+  const successMessage = location.state?.successMessage;
+  
+  // Эффект, который запускается при изменении rememberMe или username
+  useEffect(() => {
+      if (rememberMe) {
+          localStorage.setItem('rememberedUsername', username);
+      } else {
+          localStorage.removeItem('rememberedUsername');
+      }
+  }, [rememberMe, username]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -26,19 +40,20 @@ export function LoginPage() {
     try {
       const response = await apiLogin({ username, password });
       
-      // Вызываем функцию из контекста, передавая ей токен
+      // Если стоит галочка "Запомнить меня", сохраняем имя пользователя
+      if (rememberMe) {
+        localStorage.setItem('rememberedUsername', username);
+      } else {
+        // Если галочка снята, удаляем сохраненное имя
+        localStorage.removeItem('rememberedUsername');
+      }
+
       login(response.token); 
-      
-      // Перенаправляем пользователя на главную страницу
       navigate('/');
 
     } catch (err) {
-      const errorMessage = err.response?.data?.message 
-                                 // Если его нет, берем общее сообщение об ошибке
-                                 || err.message 
-                                 // Если и его нет, показываем стандартный текст
-                                 || "Произошла ошибка при входе";
-            setError(errorMessage);
+      const errorMessage = err.response?.data?.message || err.message || "Произошла ошибка при входе";
+      setError(errorMessage);
     }
   };
 
@@ -139,7 +154,20 @@ export function LoginPage() {
               ),
             }}
           />
-
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1 }}>
+                   <FormControlLabel 
+                    control={
+                      <Checkbox 
+                        checked={rememberMe} 
+                        onChange={(e) => setRememberMe(e.target.checked)} 
+                      />
+                    } 
+                        label="Запомнить меня"                      />
+                  {/* Ссылку "Забыли пароль" пока оставим как заглушку, но в правильном месте */}
+                  <Typography component={Link} to="#" sx={{ color: 'primary.main', textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}>
+                      Забыли пароль?
+                  </Typography>
+                </Box>
           <Button
             type="submit"
             variant="contained"
