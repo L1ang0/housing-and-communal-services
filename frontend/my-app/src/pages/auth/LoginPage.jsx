@@ -46,8 +46,7 @@ export function LoginPage() {
     setShowPassword(!showPassword);
   };
 
-  // ... остальная часть JSX-кода остается без изменений
-  // ... (скопируйте сюда всю вашу верстку из предыдущей версии файла)
+
   return (
     <Box
       sx={{

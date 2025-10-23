@@ -69,6 +69,7 @@ public class WebSecurityConfig {
                         .requestMatchers("/notifications/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/blog/**").permitAll()
                         .requestMatchers("/blog/**").authenticated()
+                        .requestMatchers("/ai/**").authenticated()
                         // Все остальные запросы должны быть аутентифицированы
                         .anyRequest().authenticated()
                 );

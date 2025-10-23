@@ -3,6 +3,7 @@ import ed.jkhapp.dto.JwtResponseDto;
 import ed.jkhapp.dto.LoginRequestDto;
 import ed.jkhapp.dto.RegisterRequestDto;
 import ed.jkhapp.exception.BadRequestException;
+import ed.jkhapp.exception.ResourceNotFoundException;
 import ed.jkhapp.model.Role;
 import ed.jkhapp.model.User;
 import ed.jkhapp.model.enums.ERole;
@@ -23,6 +24,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+
 @Service
 public class AuthService {
 
@@ -32,15 +34,17 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtUtils jwtUtils;
     private final NotificationService notificationService;
+    private final EmailService emailService;
 
     public AuthService(AuthenticationManager authenticationManager, UserRepository userRepository,
-                       RoleRepository roleRepository, PasswordEncoder passwordEncoder, JwtUtils jwtUtils, NotificationService notificationService) {
+                       RoleRepository roleRepository, PasswordEncoder passwordEncoder, JwtUtils jwtUtils, NotificationService notificationService, EmailService emailService) {
         this.authenticationManager = authenticationManager;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtils = jwtUtils;
         this.notificationService = notificationService;
+        this.emailService = emailService;
     }
 
     @Transactional
@@ -88,5 +92,18 @@ public class AuthService {
         User savedUser = userRepository.save(user);
         notificationService.createNotification(savedUser, "Добро пожаловать!", "Спасибо за регистрацию.");
     }
+    @Transactional
+    public void requestPasswordReset(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with email: " + email));
 
+        // В реальном проекте здесь генерируется уникальный токен,
+        // сохраняется в БД со сроком действия и отправляется в ссылке.
+        // Для простоты мы просто отправим email.
+        String resetLink = "http://localhost:3000/auth/reset-password?token=some-secret-token"; // <-- Заглушка
+        String message = "Здравствуйте, " + user.getFullName() + "!\n\n"
+                + "Для сброса пароля перейдите по ссылке: " + resetLink;
+
+        emailService.sendSimpleMessage(user.getEmail(), "Сброс пароля для HomeHub", message);
+    }
 }

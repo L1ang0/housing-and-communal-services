@@ -7,6 +7,8 @@ import ed.jkhapp.service.AuthService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @CrossOrigin(origins = "http://localhost:3000", maxAge = 3600, allowCredentials = "true")
 @RestController
 @RequestMapping("/api/auth")
@@ -28,5 +30,11 @@ public class AuthController {
     public ResponseEntity<?> registerUser(@RequestBody RegisterRequestDto registerRequest) {
         authService.register(registerRequest);
         return ResponseEntity.ok("User registered successfully!");
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<?> forgotPassword(@RequestBody Map<String, String> payload) {
+        authService.requestPasswordReset(payload.get("email"));
+        return ResponseEntity.ok(Map.of("message", "Ссылка для сброса пароля отправлена на ваш email."));
     }
 }

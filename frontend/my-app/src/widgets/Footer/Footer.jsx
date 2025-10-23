@@ -158,7 +158,7 @@ export function Footer() {
                 
                 {[
                   { name: 'Блог', path: '/blog' },
-                  { name: 'FAQ', path: '/faq' },
+                  { name: 'FAQ и вопросы', path: '/faq' },
                 ].map((item) => (
                   <MuiLink 
                     key={item.path}
@@ -430,7 +430,7 @@ export function Footer() {
                   { name: 'Услуги', path: '/services' },
                   { name: 'Контакты', path: '/contacts' },
                   { name: 'Блог', path: '/blog' },
-                  { name: 'FAQ', path: '/faq' },
+                  { name: 'FAQ и вопросы', path: '/faq' },
                 ].map((item) => (
                   <MuiLink 
                     key={item.path}

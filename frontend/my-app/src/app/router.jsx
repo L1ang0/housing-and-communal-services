@@ -18,6 +18,7 @@ import { UserEditPage } from '../pages/users/UserEditPage';
 import { TermsOfUsePage } from '../pages/static/terms';
 import { ServicesPage } from '../pages/static/ServicesPage';
 import { BlogPage } from '../pages/static/BlogPage';
+import { FAQPage } from '../pages/static/FAQPage';
 
 export const router = createBrowserRouter([
   {
@@ -90,6 +91,10 @@ export const router = createBrowserRouter([
       {
         path: 'Blog',
         element: <BlogPage/>
+      },
+      {
+        path: 'faq',
+        element: <FAQPage/>
       },
       // TODO: В будущем здесь появятся новые маршруты:
       // - /requests (заявки)
