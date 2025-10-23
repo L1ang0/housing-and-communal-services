@@ -4,9 +4,11 @@ import ed.jkhapp.dto.LoginRequestDto;
 import ed.jkhapp.dto.RegisterRequestDto;
 import ed.jkhapp.exception.BadRequestException;
 import ed.jkhapp.exception.ResourceNotFoundException;
+import ed.jkhapp.model.PasswordResetToken;
 import ed.jkhapp.model.Role;
 import ed.jkhapp.model.User;
 import ed.jkhapp.model.enums.ERole;
+import ed.jkhapp.repository.PasswordResetTokenRepository;
 import ed.jkhapp.repository.RoleRepository;
 import ed.jkhapp.repository.UserRepository;
 import ed.jkhapp.security.JwtUtils;
@@ -23,6 +25,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -34,10 +37,13 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtUtils jwtUtils;
     private final NotificationService notificationService;
+    private final PasswordResetTokenRepository tokenRepository;
     private final EmailService emailService;
 
     public AuthService(AuthenticationManager authenticationManager, UserRepository userRepository,
-                       RoleRepository roleRepository, PasswordEncoder passwordEncoder, JwtUtils jwtUtils, NotificationService notificationService, EmailService emailService) {
+                       RoleRepository roleRepository, PasswordEncoder passwordEncoder, JwtUtils jwtUtils,
+                       NotificationService notificationService, EmailService emailService,
+                       PasswordResetTokenRepository tokenRepository) {
         this.authenticationManager = authenticationManager;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
@@ -45,6 +51,8 @@ public class AuthService {
         this.jwtUtils = jwtUtils;
         this.notificationService = notificationService;
         this.emailService = emailService;
+        this.tokenRepository = tokenRepository;
+
     }
 
     @Transactional
@@ -92,18 +100,48 @@ public class AuthService {
         User savedUser = userRepository.save(user);
         notificationService.createNotification(savedUser, "Добро пожаловать!", "Спасибо за регистрацию.");
     }
-    @Transactional
-    public void requestPasswordReset(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found with email: " + email));
 
-        // В реальном проекте здесь генерируется уникальный токен,
-        // сохраняется в БД со сроком действия и отправляется в ссылке.
-        // Для простоты мы просто отправим email.
-        String resetLink = "http://localhost:3000/auth/reset-password?token=some-secret-token"; // <-- Заглушка
+    @Transactional
+    public void createPasswordResetTokenForUser(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("Пользователь с таким email не найден: " + email));
+
+        // Генерируем случайный, безопасный токен
+        String token = UUID.randomUUID().toString();
+        PasswordResetToken myToken = new PasswordResetToken();
+        myToken.setToken(token);
+        myToken.setUser(user);
+        myToken.setExpiryDate(LocalDateTime.now().plusHours(24)); // Токен действует 24 часа
+        tokenRepository.save(myToken);
+
+        // Формируем ссылку и отправляем email
+        String resetLink = "http://localhost:3000/auth/reset-password?token=" + token;
         String message = "Здравствуйте, " + user.getFullName() + "!\n\n"
-                + "Для сброса пароля перейдите по ссылке: " + resetLink;
+                + "Для сброса пароля для вашего аккаунта в HomeHub, пожалуйста, перейдите по ссылке ниже:\n"
+                + resetLink + "\n\nЕсли вы не запрашивали сброс пароля, просто проигнорируйте это письмо.";
 
         emailService.sendSimpleMessage(user.getEmail(), "Сброс пароля для HomeHub", message);
     }
+
+    // ДОБАВЬТЕ ЭТОТ НОВЫЙ МЕТОД
+    @Transactional
+    public void resetPassword(String token, String newPassword) {
+        PasswordResetToken resetToken = tokenRepository.findByToken(token)
+                .orElseThrow(() -> new BadRequestException("Неверный токен сброса пароля."));
+
+        // Проверяем, не истек ли срок действия токена
+        if (resetToken.getExpiryDate().isBefore(LocalDateTime.now())) {
+            tokenRepository.delete(resetToken);
+            throw new BadRequestException("Срок действия токена истек.");
+        }
+
+        // Находим пользователя, меняем ему пароль и сохраняем
+        User user = resetToken.getUser();
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
+
+        // Удаляем использованный токен
+        tokenRepository.delete(resetToken);
+    }
 }
+

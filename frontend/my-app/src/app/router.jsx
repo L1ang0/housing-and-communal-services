@@ -19,6 +19,7 @@ import { TermsOfUsePage } from '../pages/static/terms';
 import { ServicesPage } from '../pages/static/ServicesPage';
 import { BlogPage } from '../pages/static/BlogPage';
 import { FAQPage } from '../pages/static/FAQPage';
+import { ResetPasswordPage } from '../pages/auth/ResetPasswordPage';
 
 export const router = createBrowserRouter([
   {
@@ -95,6 +96,10 @@ export const router = createBrowserRouter([
       {
         path: 'faq',
         element: <FAQPage/>
+      },
+      {
+        path: 'auth/reset-password',
+        element: <ResetPasswordPage />
       },
       // TODO: В будущем здесь появятся новые маршруты:
       // - /requests (заявки)

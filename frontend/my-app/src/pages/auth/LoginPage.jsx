@@ -3,15 +3,72 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { 
   TextField, Button, Typography, Paper, Divider,
   InputAdornment, IconButton, Alert, Checkbox, 
-  FormControlLabel
+  FormControlLabel, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions
 } from '@mui/material';
 import { 
   Person as PersonIcon, Lock as LockIcon,
   Visibility, VisibilityOff
 } from '@mui/icons-material';
-import { login as apiLogin } from '../../shared/api/auth'; 
+import { login as apiLogin, requestPasswordReset } from '../../shared/api/auth'; 
 import Box from '@mui/material/Box';
 import { useAuth } from '../../shared/hooks/useAuth'; 
+
+// --- НАЧАЛО: НОВЫЙ КОМПОНЕНТ ДЛЯ ВОССТАНОВЛЕНИЯ ПАРОЛЯ ---
+const ForgotPasswordDialog = ({ open, onClose }) => {
+  const [email, setEmail] = useState('');
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  const handleSubmit = async () => {
+      try {
+          setMessage('');
+          setError('');
+          const response = await requestPasswordReset(email);
+          setMessage(response.message);
+      } catch (err) {
+          setError(err.response?.data?.message || 'Произошла ошибка.');
+      }
+  };
+
+  // Сбрасываем состояние при закрытии
+  const handleClose = () => {
+      onClose();
+      setTimeout(() => {
+          setEmail('');
+          setMessage('');
+          setError('');
+      }, 300); // Задержка для плавной анимации закрытия
+  };
+
+  return (
+      <Dialog open={open} onClose={handleClose}>
+          <DialogTitle>Восстановление пароля</DialogTitle>
+          <DialogContent>
+              <DialogContentText sx={{ mb: 2 }}>
+                  Введите ваш email, который вы использовали при регистрации. Мы отправим на него ссылку для сброса пароля.
+              </DialogContentText>
+              {message && <Alert severity="success">{message}</Alert>}
+              {error && <Alert severity="error">{error}</Alert>}
+              {!message && ( // Скрываем поле ввода после успешной отправки
+                  <TextField
+                      autoFocus
+                      margin="dense"
+                      label="Email"
+                      type="email"
+                      fullWidth
+                      variant="standard"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                  />
+              )}
+          </DialogContent>
+          <DialogActions>
+              <Button onClick={handleClose}>Отмена</Button>
+              {!message && <Button onClick={handleSubmit}>Отправить</Button>}
+          </DialogActions>
+      </Dialog>
+  );
+};
 
 export function LoginPage() {
   const { login } = useAuth(); // <-- Получаем функцию login из контекста
@@ -19,6 +76,7 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(() => !!localStorage.getItem('rememberedUsername'));
   const [showPassword, setShowPassword] = useState(false);
+  const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
   const [error, setError] = useState('');
   const location = useLocation();
   const navigate = useNavigate();
@@ -60,7 +118,6 @@ export function LoginPage() {
   const togglePasswordVisibility = () => {
     setShowPassword(!showPassword);
   };
-
 
   return (
     <Box
@@ -154,20 +211,21 @@ export function LoginPage() {
               ),
             }}
           />
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1 }}>
-                   <FormControlLabel 
-                    control={
-                      <Checkbox 
-                        checked={rememberMe} 
-                        onChange={(e) => setRememberMe(e.target.checked)} 
-                      />
-                    } 
-                        label="Запомнить меня"                      />
-                  {/* Ссылку "Забыли пароль" пока оставим как заглушку, но в правильном месте */}
-                  <Typography component={Link} to="#" sx={{ color: 'primary.main', textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}>
-                      Забыли пароль?
-                  </Typography>
-                </Box>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1 }}>
+             <FormControlLabel 
+              control={<Checkbox checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} />} 
+              label="Запомнить меня"
+            />
+            {/* --- ИЗМЕНЕНИЕ ЗДЕСЬ: убираем to="#" и добавляем onClick --- */}
+            <Typography 
+                component={Link} 
+                to="" // Путь to="" предотвратит перезагрузку, но onClick сработает
+                onClick={(e) => { e.preventDefault(); setForgotPasswordOpen(true); }} // Открываем модальное окно
+                sx={{ color: 'primary.main', textDecoration: 'none', '&:hover': { textDecoration: 'underline' }, cursor: 'pointer' }}
+            >
+                Забыли пароль?
+            </Typography>
+          </Box>
           <Button
             type="submit"
             variant="contained"
@@ -217,6 +275,7 @@ export function LoginPage() {
           </Typography>
         </Box>
       </Paper>
+      <ForgotPasswordDialog open={forgotPasswordOpen} onClose={() => setForgotPasswordOpen(false)} />
     </Box>
   );
 }

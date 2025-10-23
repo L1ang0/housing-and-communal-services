@@ -34,7 +34,13 @@ public class AuthController {
 
     @PostMapping("/forgot-password")
     public ResponseEntity<?> forgotPassword(@RequestBody Map<String, String> payload) {
-        authService.requestPasswordReset(payload.get("email"));
-        return ResponseEntity.ok(Map.of("message", "Ссылка для сброса пароля отправлена на ваш email."));
+        authService.createPasswordResetTokenForUser(payload.get("email"));
+        return ResponseEntity.ok(Map.of("message", "Если пользователь с таким email существует, на него будет отправлена ссылка для сброса пароля."));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<?> resetPassword(@RequestBody Map<String, String> payload) {
+        authService.resetPassword(payload.get("token"), payload.get("newPassword"));
+        return ResponseEntity.ok(Map.of("message", "Пароль успешно изменен."));
     }
 }

@@ -64,6 +64,8 @@ public class WebSecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Сначала разрешаем публичные эндпоинты
                         .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/api/auth/forgot-password").permitAll()
+                        .requestMatchers("/api/auth/reset-password").permitAll()
                         .requestMatchers("/uploads/**").permitAll()
                         .requestMatchers("/favicon.ico").permitAll()
                         .requestMatchers("/notifications/**").authenticated()

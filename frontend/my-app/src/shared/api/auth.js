@@ -33,11 +33,6 @@ export const isAdmin = (user) => {
   return user?.roles?.includes('ROLE_ADMIN');
 };
 
-export const requestPasswordReset = async (email) => {
-  const response = await axios.post(`${API_URL}/forgot-password`, { email });
-  return response.data;
-};
-
 // Настраиваем axios interceptor, чтобы автоматически добавлять
 // заголовок Authorization к каждому запросу, если токен есть в localStorage.
 // Этот код у вас уже был и он абсолютно корректен.
@@ -51,3 +46,13 @@ axios.interceptors.request.use(config => {
 }, error => {
   return Promise.reject(error);
 });
+
+export const requestPasswordReset = async (email) => {
+  const response = await axios.post('/api/auth/forgot-password', { email });
+  return response.data;
+};
+
+export const resetPassword = async (token, newPassword) => {
+  const response = await axios.post('/api/auth/reset-password', { token, newPassword });
+  return response.data;
+};
