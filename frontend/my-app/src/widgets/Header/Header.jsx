@@ -13,12 +13,16 @@ import {
   Settings as SettingsIcon,
   MarkEmailRead as MarkEmailReadIcon,
   Notifications as NotificationsIcon,
+  Apartment as ApartmentIcon,
+  DomainVerification as DomainVerificationIcon,
+  KeyboardArrowDown as KeyboardArrowDownIcon
 } from '@mui/icons-material';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../shared/hooks/useAuth';
 import StyledBadge from '../../shared/components/StyledBadge/StyledBadge';
 import { useActivity } from '../../shared/context/ActivityContext';
 import { getMyNotifications, markAsRead } from '../../shared/api/notifications';
+import { NavItem } from './NavItem';
 
 export function Header() {
   const location = useLocation();
@@ -66,20 +70,55 @@ export function Header() {
     }
   };
 
+  
   // --- Пункты навигации ---
-  const navItems = [
-    { name: 'Главная', path: '/', icon: <HomeIcon /> },
-    { name: 'Заявки', path: '/requests', icon: <DescriptionIcon /> },
-    { name: 'Счета', path: '/invoices', icon: <ReceiptIcon /> },
-  ];
-
-  if (isEmployee) {
-    // В будущем здесь можно добавить кнопки, специфичные для сотрудника
-    // Например: navItems.push({ name: 'Обработка заявок', path: '/employee/requests', icon: <WorkIcon /> });
-  }
-  if (isAdmin) {
-    navItems.push({ name: 'Пользователи', path: '/users', icon: <PeopleAltIcon /> });
-  }
+  
+  // Создаем массив, который будем наполнять в зависимости от роли
+    // Создаем базовый массив только с "Главной"
+    const navItems = [
+      { name: 'Главная', path: '/', icon: <HomeIcon /> },
+    ];
+  
+    // Добавляем кнопки только если пользователь аутентифицирован
+    if (isAuthenticated) {
+      
+      // --- НАЧАЛО ИСПРАВЛЕНИЙ ---
+  
+      if (isAdmin) {
+        // --- Меню для АДМИНА ---
+        navItems.push({ 
+          name: 'Объекты', 
+          icon: <ApartmentIcon />,
+          children: [
+            { name: 'Все объекты', path: '/admin/all-units', icon: <PeopleAltIcon /> },
+            { name: 'Заявки на объекты', path: '/admin/unit-requests', icon: <DomainVerificationIcon /> },
+            { name: 'Мои объекты', path: '/my-units', icon: <AccountCircleIcon /> },
+          ]
+        });
+        navItems.push({ name: 'Пользователи', path: '/users', icon: <PeopleAltIcon /> });
+        
+      } else if (isEmployee) {
+        // --- Меню для СОТРУДНИКА (который не является админом) ---
+        navItems.push({ 
+          name: 'Объекты', 
+          icon: <ApartmentIcon />,
+          children: [
+            { name: 'Все объекты', path: '/admin/all-units', icon: <PeopleAltIcon /> },
+            { name: 'Мои объекты', path: '/my-units', icon: <AccountCircleIcon /> },
+          ]
+        });
+  
+      } else {
+        // --- Меню для обычного ЖИЛЬЦА ---
+        navItems.push({ name: 'Мои объекты', path: '/my-units', icon: <ApartmentIcon /> });
+      }
+      
+      // --- КОНЕЦ ИСПРАВЛЕНИЙ ---
+  
+      // Добавляем общие кнопки, которые видны всем залогиненным
+      navItems.push({ name: 'Заявки', path: '/requests', icon: <DescriptionIcon /> });
+      navItems.push({ name: 'Счета', path: '/invoices', icon: <ReceiptIcon /> });
+    }
 
   // Обновление времени каждую секунду
   useEffect(() => {
@@ -263,61 +302,7 @@ export function Header() {
           justifyContent: 'center'
         }}>
           {navItems.map((item) => (
-            <Button
-              key={item.path}
-              component={Link} 
-              to={item.path}
-              startIcon={React.cloneElement(item.icon, { 
-                sx: { 
-                  fontSize: { 
-                    md: '18px', 
-                    lg: '20px', 
-                    xl: '22px' 
-                  } 
-                } 
-              })}
-              variant={location.pathname === item.path ? "contained" : "text"}
-              color="inherit"
-              sx={{
-                borderRadius: '20px',
-                textTransform: 'none',
-                fontWeight: 600,
-                px: { md: 2, lg: 3, xl: 4 },
-                py: { md: 0.8, lg: 1, xl: 1 },
-                minWidth: 'auto',
-                fontSize: { md: '0.8rem', lg: '0.9rem', xl: '1rem' },
-                color: location.pathname === item.path ? '#1976d2' : 'white',
-                backgroundColor: location.pathname === item.path ? 
-                  'white' : 'transparent',
-                boxShadow: location.pathname === item.path ? 
-                  '0 4px 12px rgba(0, 0, 0, 0.15)' : 'none',
-                '&:hover': {
-                  backgroundColor: location.pathname === item.path ? 
-                    'rgba(255, 255, 255, 0.9)' : 'rgba(255, 255, 255, 0.15)',
-                  transform: 'translateY(-2px)',
-                  boxShadow: location.pathname === item.path ? 
-                    '0 6px 20px rgba(0, 0, 0, 0.2)' : '0 4px 15px rgba(255, 255, 255, 0.2)',
-                },
-                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                position: 'relative',
-                overflow: 'hidden',
-                '&::before': {
-                  content: '""',
-                  position: 'absolute',
-                  top: 0,
-                  left: '-100%',
-                  width: '100%',
-                  height: '100%',
-                  background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent)',
-                  transition: 'left 0.5s ease',
-                },
-                '&:hover::before': {
-                  left: '100%',
-                }
-              }}
-            >
-              {item.name}
-            </Button>
+            <NavItem key={item.name} item={item} />
           ))}
         </Box>
 
@@ -672,6 +657,7 @@ export function Header() {
       <Popover
         open={Boolean(notificationsAnchorEl)}
         onClose={() => setNotificationsAnchorEl(null)}
+        disableScrollLock={true}
         anchorEl={notificationsAnchorEl}
         anchorOrigin={{
           vertical: 'center',
@@ -771,6 +757,7 @@ export function Header() {
         anchorEl={profileAnchorEl}
         open={profileOpen}
         onClose={handleProfileClose}
+        disableScrollLock={true}
         sx={{
           mt: 1.5,
           '& .MuiPaper-root': {

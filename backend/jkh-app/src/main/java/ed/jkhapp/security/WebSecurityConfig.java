@@ -64,14 +64,17 @@ public class WebSecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Сначала разрешаем публичные эндпоинты
                         .requestMatchers("/api/auth/**").permitAll()
-                        .requestMatchers("/api/auth/forgot-password").permitAll()
-                        .requestMatchers("/api/auth/reset-password").permitAll()
+                        .requestMatchers("/forgot-password").permitAll()
+                        .requestMatchers("/reset-password").permitAll()
                         .requestMatchers("/uploads/**").permitAll()
                         .requestMatchers("/favicon.ico").permitAll()
                         .requestMatchers("/notifications/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/blog/**").permitAll()
                         .requestMatchers("/blog/**").authenticated()
                         .requestMatchers("/ai/**").authenticated()
+                        .requestMatchers("/units/**").authenticated()
+                        .requestMatchers("/admin/**").authenticated()
+                        .requestMatchers("/admin/users/with-units").authenticated()
                         // Все остальные запросы должны быть аутентифицированы
                         .anyRequest().authenticated()
                 );

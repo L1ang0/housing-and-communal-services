@@ -103,7 +103,7 @@ public class InvoiceService {
         Random random = new Random();
         // Простая логика симуляции
         if (service.getUnitOfMeasurement().equalsIgnoreCase("кв.м.")) {
-            return unit.getArea(); // Потребление по площади
+            //return unit.getArea(); // Потребление по площади
         } else if (service.getUnitOfMeasurement().equalsIgnoreCase("куб.м.")) {
             return BigDecimal.valueOf(5 + random.nextInt(10)); // Случайное потребление воды/газа
         } else if (service.getUnitOfMeasurement().equalsIgnoreCase("кВт·ч")) {

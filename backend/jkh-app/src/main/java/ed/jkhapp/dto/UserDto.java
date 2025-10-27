@@ -2,6 +2,8 @@ package ed.jkhapp.dto;
 
 import java.time.LocalDateTime;
 import java.util.Set;
+import java.util.List;
+import ed.jkhapp.model.ResidentialUnit;
 
 public class UserDto {
     private Long id;
@@ -14,10 +16,12 @@ public class UserDto {
     private boolean enabled;
     private String avatarUrl;
 
+    private List<ResidentialUnit> residentialUnits;
+
     public UserDto() {
     }
 
-    public UserDto(Long id, String username, String fullName, String email, String phone, LocalDateTime createdAt, Set<String> roles, boolean enabled, String avatarUrl) {
+    public UserDto(Long id, String username, String fullName, String email, String phone, LocalDateTime createdAt, Set<String> roles, boolean enabled, String avatarUrl, List<ResidentialUnit> residentialUnits) {
         this.id = id;
         this.username = username;
         this.fullName = fullName;
@@ -27,6 +31,7 @@ public class UserDto {
         this.roles = roles;
         this.enabled = enabled;
         this.avatarUrl = avatarUrl;
+        this.residentialUnits = residentialUnits;
     }
 
     public Long getId() { return id; }
@@ -47,4 +52,11 @@ public class UserDto {
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
     public String getAvatarUrl() { return avatarUrl; }
     public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
+    public List<ResidentialUnit> getResidentialUnits() {
+        return residentialUnits;
+    }
+
+    public void setResidentialUnits(List<ResidentialUnit> residentialUnits) {
+        this.residentialUnits = residentialUnits;
+    }
 }

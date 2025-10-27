@@ -1,9 +1,11 @@
 package ed.jkhapp.repository;
 
 import ed.jkhapp.model.User;
+import ed.jkhapp.model.enums.ERole;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -22,6 +24,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     Boolean existsByUsername(String username);
     Optional<User> findByEmail(String email);
+    List<User> findByRoles_Name(ERole name);
 
     /**
      * Проверяет, существует ли пользователь с таким email. Используется при регистрации.

@@ -14,6 +14,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ed.jkhapp.repository.RoleRepository;
 import org.springframework.web.multipart.MultipartFile;
+import org.hibernate.Hibernate; // <-- ВАЖНЫЙ ИМПОРТ
+import java.util.ArrayList;   // <-- ВАЖНЫЙ ИМПОРТ
 
 import java.util.HashSet;
 import java.util.List;
@@ -34,10 +36,10 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true) // <-- @Transactional здесь КЛЮЧЕВОЙ
     public List<UserDto> getAllUsers() {
         return userRepository.findAll().stream()
-                .map(this::mapToDto)
+                .map(this::mapToDto) // Вызываем исправленный маппер
                 .collect(Collectors.toList());
     }
 
@@ -208,21 +210,31 @@ public class UserServiceImpl implements UserService {
     }
 
     private UserDto mapToDto(User user) {
-        Set<String> roles = user.getRoles().stream()
-                .map(role -> role.getName().name())
-                .collect(Collectors.toSet());
+        UserDto dto = new UserDto();
+        dto.setId(user.getId());
+        dto.setUsername(user.getUsername());
+        dto.setFullName(user.getFullName());
+        dto.setEmail(user.getEmail());
+        dto.setPhone(user.getPhone());
+        dto.setCreatedAt(user.getCreatedAt());
+        dto.setEnabled(user.isEnabled());
+        dto.setAvatarUrl(user.getAvatarUrl());
+        if (user.getRoles() != null) {
+            dto.setRoles(user.getRoles().stream()
+                    .map(role -> role.getName().name())
+                    .collect(Collectors.toSet()));
+        }
 
-        return new UserDto(
-                user.getId(),
-                user.getUsername(),
-                user.getFullName(),
-                user.getEmail(),
-                user.getPhone(),
-                user.getCreatedAt(),
-                roles,
-                user.isEnabled(),
-                user.getAvatarUrl()
-        );
+        // --- ВОТ ГЛАВНОЕ ИСПРАВЛЕНИЕ ---
+        // Явно инициализируем "ленивую" коллекцию ВНУТРИ активной транзакции
+        if (user.getResidentialUnits() != null) {
+            Hibernate.initialize(user.getResidentialUnits());
+            dto.setResidentialUnits(user.getResidentialUnits());
+        } else {
+            // Гарантируем, что поле никогда не будет null
+            dto.setResidentialUnits(new ArrayList<>());
+        }
+
+        return dto;
     }
-
 }

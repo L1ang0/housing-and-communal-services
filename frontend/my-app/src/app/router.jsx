@@ -20,6 +20,9 @@ import { ServicesPage } from '../pages/static/ServicesPage';
 import { BlogPage } from '../pages/static/BlogPage';
 import { FAQPage } from '../pages/static/FAQPage';
 import { ResetPasswordPage } from '../pages/auth/ResetPasswordPage';
+import { MyUnitsPage } from '../pages/units/MyUnitsPage';
+import { AdminUnitRequestsPage } from '../pages/admin/AdminUnitRequestsPage';
+import { AllUnitsPage } from '../pages/admin/AllUnitsPage'; 
 
 export const router = createBrowserRouter([
   {
@@ -101,6 +104,19 @@ export const router = createBrowserRouter([
         path: 'auth/reset-password',
         element: <ResetPasswordPage />
       },
+      { 
+        path: 'my-units', 
+        element: <MyUnitsPage /> 
+      }, 
+      { 
+        path: 'admin/unit-requests', 
+        element: <AdminUnitRequestsPage /> 
+      },
+      { 
+        path: 'admin/all-units', 
+        element: <AllUnitsPage /> 
+      },
+
       // TODO: В будущем здесь появятся новые маршруты:
       // - /requests (заявки)
       // - /invoices (счета и квитанции)
