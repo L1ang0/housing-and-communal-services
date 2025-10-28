@@ -1,10 +1,7 @@
 package ed.jkhapp.controller;
 
-import ed.jkhapp.dto.RequestCreateDto;
-import ed.jkhapp.dto.RequestDto;
-import ed.jkhapp.dto.RequestUpdateDto;
+import ed.jkhapp.dto.*;
 import ed.jkhapp.service.RequestService;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -12,10 +9,10 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
-@CrossOrigin(origins = "http://localhost:3000", maxAge = 3600)
 @RestController
-@RequestMapping("/api/requests")
+@RequestMapping("/requests") // Оставляем без /api, как мы и договорились
 public class RequestController {
 
     private final RequestService requestService;
@@ -24,31 +21,69 @@ public class RequestController {
         this.requestService = requestService;
     }
 
+    /**
+     * Создать новую заявку.
+     * Доступно только пользователям с ролью RESIDENT.
+     */
     @PostMapping
     @PreAuthorize("hasRole('RESIDENT')")
-    public ResponseEntity<RequestDto> createRequest(@RequestBody RequestCreateDto createDto, @AuthenticationPrincipal UserDetails userDetails) {
-        RequestDto createdRequest = requestService.createRequest(createDto, userDetails.getUsername());
-        return new ResponseEntity<>(createdRequest, HttpStatus.CREATED);
+    public ResponseEntity<RequestDto> createRequest(@RequestBody CreateRequestDto dto, @AuthenticationPrincipal UserDetails userDetails) {
+        return ResponseEntity.ok(requestService.createRequest(dto, userDetails.getUsername()));
     }
 
+    /**
+     * Получить список ВСЕХ заявок.
+     * Доступно только пользователям с ролями ADMIN или EMPLOYEE.
+     */
+    @GetMapping("/all")
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
+    public ResponseEntity<List<RequestDto>> getAllRequests() {
+        return ResponseEntity.ok(requestService.getAllRequests());
+    }
+
+    /**
+     * Получить список СВОИХ заявок.
+     * Доступно пользователям с ролью RESIDENT.
+     */
     @GetMapping("/my")
     @PreAuthorize("hasRole('RESIDENT')")
-    public ResponseEntity<List<RequestDto>> getCurrentUserRequests(@AuthenticationPrincipal UserDetails userDetails) {
-        List<RequestDto> requests = requestService.getRequestsForUser(userDetails.getUsername());
-        return ResponseEntity.ok(requests);
+    public ResponseEntity<List<RequestDto>> getMyRequests(@AuthenticationPrincipal UserDetails userDetails) {
+        return ResponseEntity.ok(requestService.getMyRequests(userDetails.getUsername()));
     }
 
-    @GetMapping("/all")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<List<RequestDto>> getAllRequests() {
-        List<RequestDto> requests = requestService.getAllRequests();
-        return ResponseEntity.ok(requests);
-    }
-
+    /**
+     * Обновить статус заявки.
+     * Доступно только пользователям с ролью EMPLOYEE.
+     * Админ (если у него нет роли EMPLOYEE) сделать этого не может.
+     */
     @PutMapping("/{id}/status")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<RequestDto> updateRequestStatus(@PathVariable Long id, @RequestBody RequestUpdateDto updateDto) {
-        RequestDto updatedRequest = requestService.updateRequestStatus(id, updateDto);
-        return ResponseEntity.ok(updatedRequest);
+    @PreAuthorize("hasRole('EMPLOYEE')")
+    public ResponseEntity<RequestDto> updateStatus(@PathVariable Long id, @RequestBody UpdateRequestStatusDto dto, @AuthenticationPrincipal UserDetails userDetails) {
+        return ResponseEntity.ok(requestService.updateRequestStatus(id, dto, userDetails.getUsername()));
+    }
+
+    /**
+     * Добавить комментарий к заявке.
+     * Доступно создателю заявки, а также сотрудникам и админам (логика проверки внутри сервиса).
+     */
+    @PostMapping("/{id}/comments")
+    public ResponseEntity<CommentDto> addComment(@PathVariable Long id, @RequestBody Map<String, String> payload, @AuthenticationPrincipal UserDetails userDetails) {
+        String text = payload.get("text");
+        return ResponseEntity.ok(requestService.addComment(id, text, userDetails.getUsername()));
+    }
+
+    // --- ДОБАВЬТЕ ЭТОТ НОВЫЙ ЭНДПОИНТ ---
+    @PutMapping("/{id}")
+    @PreAuthorize("@requestService.isRequestOwner(authentication, #id)")
+    public ResponseEntity<RequestDto> updateRequest(@PathVariable Long id, @RequestBody UpdateRequestDto dto) {
+        return ResponseEntity.ok(requestService.updateRequest(id, dto));
+    }
+
+    // --- ИЗМЕНИТЕ ЭТУ АННОТАЦИЮ ---
+    @DeleteMapping("/{id}")
+    @PreAuthorize("@requestService.canCancelRequest(authentication, #id)")
+    public ResponseEntity<?> cancelRequest(@PathVariable Long id) {
+        requestService.cancelRequest(id);
+        return ResponseEntity.ok(Map.of("message", "Заявка успешно отменена."));
     }
 }

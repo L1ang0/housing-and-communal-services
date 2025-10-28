@@ -7,6 +7,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
@@ -25,7 +26,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Boolean existsByUsername(String username);
     Optional<User> findByEmail(String email);
     List<User> findByRoles_Name(ERole name);
-
+    List<User> findByRoles_NameIn(Set<ERole> names);
     /**
      * Проверяет, существует ли пользователь с таким email. Используется при регистрации.
      * @param email Email для проверки.

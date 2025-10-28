@@ -49,9 +49,9 @@ export function Header() {
   const fetchNotifications = async () => {
     try {
       setLoadingNotifications(true);
-      console.log('--- [HEADER] Fetching notifications...');
+
       const response = await getMyNotifications();
-      console.log('--- [HEADER] Received notifications response:', response.data);
+
       setNotifications(response.data);
     } catch (error) {
       console.error("Failed to fetch notifications:", error);
@@ -772,6 +772,7 @@ export function Header() {
       >
         <Box
           sx={{
+            mt: -1.5,
             px: 2,
             py: 1.5,
             textAlign: 'center',

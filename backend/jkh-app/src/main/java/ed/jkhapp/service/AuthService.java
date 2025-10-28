@@ -66,7 +66,7 @@ public class AuthService {
         UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
 
         User user = userRepository.findByUsername(userDetails.getUsername()).get();
-        notificationService.createNotification(user, "Успешный вход", "Вы вошли в систему " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")));
+        //notificationService.createNotification(user, "Успешный вход", "Вы вошли в систему " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")));
 
         List<String> roles = userDetails.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)

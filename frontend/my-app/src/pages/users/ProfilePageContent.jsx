@@ -35,6 +35,8 @@ export function ProfilePageContent({ user, isMyProfile }) {
         return 'Администратор';
       case 'ROLE_RESIDENT':
         return 'Жилец';
+      case 'ROLE_EMPLOYEE':
+        return 'Сотрудник';
       default:
         return roleName;
     }

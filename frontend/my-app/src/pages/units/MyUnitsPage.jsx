@@ -70,6 +70,61 @@ const UnitStatusChip = ({ status }) => {
     );
 };
 
+// Стилизованное поле формы
+const StyledTextField = ({ name, label, placeholder, type, startIcon, value, onChange, ...props }) => {
+    // Состояние `hovered` теперь будет жить ВНУТРИ каждого отдельного поля, а не в общем.
+    const [hovered, setHovered] = useState(false);
+
+    return (
+        <TextField 
+            fullWidth 
+            name={name}
+            label={label}
+            placeholder={placeholder}
+            type={type}
+            value={value} // Используем пропс value
+            onChange={onChange} // Используем пропс onChange
+            onMouseEnter={() => setHovered(true)}
+            onMouseLeave={() => setHovered(false)}
+            InputProps={{
+                startAdornment: startIcon && (
+                    <InputAdornment position="start">
+                        {React.cloneElement(startIcon, { 
+                            sx: { 
+                                color: hovered ? '#1976d2' : 'action.active',
+                                transition: 'color 0.3s ease'
+                            } 
+                        })}
+                    </InputAdornment>
+                ),
+            }}
+        sx={{
+            '& .MuiOutlinedInput-root': {
+                borderRadius: 3,
+                transition: 'all 0.3s ease',
+                '&:hover fieldset': {
+                    borderColor: '#1976d2',
+                    boxShadow: '0 0 0 2px rgba(25, 118, 210, 0.1)',
+                },
+                '&.Mui-focused fieldset': {
+                    borderColor: '#1976d2',
+                    boxShadow: '0 0 0 3px rgba(25, 118, 210, 0.15)',
+                },
+            },
+            '& .MuiInputLabel-root': {
+                transition: 'all 0.3s ease',
+            },
+            '& .MuiInputLabel-root.Mui-focused': {
+                color: '#1976d2',
+                fontWeight: 600,
+            }
+        }}
+        {...props}
+    />
+    
+);
+};
+
 export function MyUnitsPage() {
     const [myUnits, setMyUnits] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -151,54 +206,7 @@ export function MyUnitsPage() {
         myUnits.filter(unit => unit.status === 'PENDING' || unit.status === 'REJECTED'), 
     [myUnits]);
 
-    // Стилизованное поле формы
-    const StyledTextField = ({ name, label, placeholder, type, startIcon, ...props }) => (
-        <TextField 
-            fullWidth 
-            name={name}
-            label={label}
-            placeholder={placeholder}
-            type={type}
-            value={formValues[name]}
-            onChange={handleChange}
-            onMouseEnter={() => setHoveredField(name)}
-            onMouseLeave={() => setHoveredField('')}
-            InputProps={{
-                startAdornment: startIcon && (
-                    <InputAdornment position="start">
-                        {React.cloneElement(startIcon, { 
-                            sx: { 
-                                color: hoveredField === name ? '#1976d2' : 'action.active',
-                                transition: 'color 0.3s ease'
-                            } 
-                        })}
-                    </InputAdornment>
-                ),
-            }}
-            sx={{
-                '& .MuiOutlinedInput-root': {
-                    borderRadius: 3,
-                    transition: 'all 0.3s ease',
-                    '&:hover fieldset': {
-                        borderColor: '#1976d2',
-                        boxShadow: '0 0 0 2px rgba(25, 118, 210, 0.1)',
-                    },
-                    '&.Mui-focused fieldset': {
-                        borderColor: '#1976d2',
-                        boxShadow: '0 0 0 3px rgba(25, 118, 210, 0.15)',
-                    },
-                },
-                '& .MuiInputLabel-root': {
-                    transition: 'all 0.3s ease',
-                },
-                '& .MuiInputLabel-root.Mui-focused': {
-                    color: '#1976d2',
-                    fontWeight: 600,
-                }
-            }}
-            {...props}
-        />
-    );
+    
 
     return (
         <Container maxWidth="lg" sx={{ py: 4 }}>
@@ -310,7 +318,7 @@ export function MyUnitsPage() {
                 <Paper 
                     component="form" 
                     onSubmit={handleSubmit}
-                    onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-2px)'}
+                    onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(0)'}
                     onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}
                     sx={{ 
                         p: 4, 
@@ -364,12 +372,14 @@ export function MyUnitsPage() {
                     
                     <Grid container spacing={3}>
                         <Grid item xs={12} md={6}>
-                            <StyledTextField 
+                        <StyledTextField 
                                 required 
                                 name="address" 
                                 label="Адрес" 
                                 placeholder="ул. Ленина, д. 10"
                                 startIcon={<LocationOnIcon />}
+                                value={formValues.address}
+                                onChange={handleChange}
                             />
                         </Grid>
                         <Grid item xs={12} md={6}>
@@ -378,6 +388,8 @@ export function MyUnitsPage() {
                                 label="Номер квартиры (если есть)" 
                                 placeholder="кв. 5"
                                 startIcon={<NumbersIcon />}
+                                value={formValues.apartmentNumber}
+                                onChange={handleChange}
                             />
                         </Grid>
                         <Grid item xs={12} sm={6}>
@@ -387,6 +399,8 @@ export function MyUnitsPage() {
                                 label="Площадь, м²" 
                                 type="number"
                                 startIcon={<SquareFootIcon />}
+                                value={formValues.area}
+                                onChange={handleChange}
                             />
                         </Grid>
                         <Grid item xs={12} md={6}>
@@ -395,6 +409,8 @@ export function MyUnitsPage() {
                                 name="personalAccount" 
                                 label="Лицевой счет" 
                                 startIcon={<AccountCircleIcon />}
+                                value={formValues.personalAccount}
+                                onChange={handleChange}
                             />
                         </Grid>
                         <Grid item xs={12} md={6}>
@@ -403,6 +419,8 @@ export function MyUnitsPage() {
                                 name="confirmationCode" 
                                 label="Код подтверждения" 
                                 startIcon={<VpnKeyIcon />}
+                                value={formValues.confirmationCode}
+                                onChange={handleChange}
                             />
                         </Grid>
                     </Grid>

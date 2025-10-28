@@ -22,7 +22,8 @@ import { FAQPage } from '../pages/static/FAQPage';
 import { ResetPasswordPage } from '../pages/auth/ResetPasswordPage';
 import { MyUnitsPage } from '../pages/units/MyUnitsPage';
 import { AdminUnitRequestsPage } from '../pages/admin/AdminUnitRequestsPage';
-import { AllUnitsPage } from '../pages/admin/AllUnitsPage'; 
+import { AllUnitsPage } from '../pages/admin/AllUnitsPage';
+import { RequestsPage } from '../pages/requests/RequestsPage';
 
 export const router = createBrowserRouter([
   {
@@ -115,6 +116,10 @@ export const router = createBrowserRouter([
       { 
         path: 'admin/all-units', 
         element: <AllUnitsPage /> 
+      },
+      { 
+        path: 'requests', 
+        element: <RequestsPage /> 
       },
 
       // TODO: В будущем здесь появятся новые маршруты:

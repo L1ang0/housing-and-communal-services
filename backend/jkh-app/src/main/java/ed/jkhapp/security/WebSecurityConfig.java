@@ -75,6 +75,8 @@ public class WebSecurityConfig {
                         .requestMatchers("/units/**").authenticated()
                         .requestMatchers("/admin/**").authenticated()
                         .requestMatchers("/admin/users/with-units").authenticated()
+
+                        .requestMatchers("/requests/**").authenticated()
                         // Все остальные запросы должны быть аутентифицированы
                         .anyRequest().authenticated()
                 );

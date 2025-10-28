@@ -22,4 +22,10 @@ public interface RequestRepository extends JpaRepository<Request, Long> {
      * @return Список заявок.
      */
     List<Request> findByStatusOrderByCreatedAtDesc(RequestStatus status);
+
+    // Найти все заявки, созданные конкретным пользователем
+    List<Request> findByUserIdOrderByCreatedAtDesc(Long userId);
+
+    // Найти все заявки (для админов/сотрудников)
+    List<Request> findAllByOrderByCreatedAtDesc();
 }

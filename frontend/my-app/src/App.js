@@ -5,8 +5,8 @@ import { CssBaseline } from '@mui/material';
 function App() {
   return (
     <ThemeProvider>
-      <CssBaseline /> {/* Нормализация стилей */}
-      <Header /> /* Остальное приложение */
+      <CssBaseline />
+      <Header /> 
     </ThemeProvider>
   );
 }

@@ -70,6 +70,7 @@ export const AuthProvider = ({ children }) => {
     isAuthenticated: !!user,
     isAdmin: user?.roles?.includes('ROLE_ADMIN') || false,
     isEmployee: user?.roles?.includes('ROLE_EMPLOYEE') || false,
+    hasRole: (role) => user?.roles?.includes(role) || false,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
