@@ -28,7 +28,8 @@ public class NotificationMapper {
                 notification.getMessage(),
                 notification.isRead(),
                 // Безопасно форматируем дату в строку. Если дата null, вернется null.
-                notification.getCreatedAt() != null ? FORMATTER.format(notification.getCreatedAt()) : null
+                notification.getCreatedAt() != null ? FORMATTER.format(notification.getCreatedAt()) : null,
+                notification.getLink()
         );
     }
 }

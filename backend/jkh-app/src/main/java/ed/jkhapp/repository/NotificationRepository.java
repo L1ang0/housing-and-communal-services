@@ -16,4 +16,5 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     List<Notification> findByUser_IdOrderByCreatedAtDesc(Long userId); // Этот метод не трогаем
 
 
+    List<Notification> findByUser_IdAndReadFalse(Long userId);
 }

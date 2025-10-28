@@ -18,3 +18,7 @@ export const getMyNotifications = () => {
 export const markAsRead = (id) => {
   return axios.post(`${API_URL}/${id}/read`);
 };
+
+export const markAllAsRead = () => {
+  return axios.post(`${API_URL}/read-all`);
+};

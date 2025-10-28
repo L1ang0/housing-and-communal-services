@@ -27,6 +27,9 @@ public class Notification {
    @Column(name = "created_at", updatable = false)
    private LocalDateTime createdAt = LocalDateTime.now();
 
+   @Column(length = 255)
+   private String link; // Поле для хранения URL
+
    public Notification() {
    }
 
@@ -42,4 +45,11 @@ public class Notification {
    public void setRead(boolean read) { this.read = read; }
    public LocalDateTime getCreatedAt() { return createdAt; }
    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+   public String getLink() {
+      return link;
+   }
+
+   public void setLink(String link) {
+      this.link = link;
+   }
 }

@@ -8,6 +8,7 @@ public record NotificationDto(
         String title,
         String message,
         boolean read,
-        String createdAt
+        String createdAt,
+        String link
 ) {
 }

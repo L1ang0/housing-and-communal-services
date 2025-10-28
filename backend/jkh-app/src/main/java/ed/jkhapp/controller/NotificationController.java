@@ -56,4 +56,10 @@ public class NotificationController {
         }
         return ResponseEntity.status(500).body(new MessageResponseDto("Error processing user details"));
     }
+
+    @PostMapping("/read-all")
+    public ResponseEntity<?> markAllNotificationsAsRead(@AuthenticationPrincipal UserDetailsImpl userDetails) {
+        notificationService.markAllAsRead(userDetails.getId());
+        return ResponseEntity.ok(new MessageResponseDto("All notifications marked as read."));
+    }
 }

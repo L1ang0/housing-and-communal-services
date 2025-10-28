@@ -21,7 +21,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../shared/hooks/useAuth';
 import StyledBadge from '../../shared/components/StyledBadge/StyledBadge';
 import { useActivity } from '../../shared/context/ActivityContext';
-import { getMyNotifications, markAsRead } from '../../shared/api/notifications';
+import { getMyNotifications, markAsRead, markAllAsRead } from '../../shared/api/notifications';
 import { NavItem } from './NavItem';
 
 export function Header() {
@@ -70,6 +70,14 @@ export function Header() {
     }
   };
 
+  const handleMarkAllAsRead = async () => {
+    try {
+      await markAllAsRead();
+      setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+    } catch (error) {
+      console.error("Failed to mark all as read:", error);
+    }
+  };
   
   // --- Пункты навигации ---
   
@@ -131,6 +139,9 @@ export function Header() {
 
   const handleProfileClick = (event) => setProfileAnchorEl(event.currentTarget);
   const handleProfileClose = () => setProfileAnchorEl(null);
+  const handleNotificationsClick = (event) => setNotificationsAnchorEl(event.currentTarget);
+  const handleNotificationsClose = () => setNotificationsAnchorEl(null);
+  
   const handleLogout = () => {
     logout();
     handleProfileClose();
@@ -653,33 +664,32 @@ export function Header() {
         </Tooltip>
       </Box>
 
-      {/* Поповер уведомлений — теперь слева от аватарки */}
+      {/* --- НАЧАЛО ИСПРАВЛЕННОГО БЛОКА POPOVER --- */}
       <Popover
         open={Boolean(notificationsAnchorEl)}
-        onClose={() => setNotificationsAnchorEl(null)}
+        onClose={handleNotificationsClose} // <-- Используем правильный обработчик
         disableScrollLock={true}
         anchorEl={notificationsAnchorEl}
         anchorOrigin={{
-          vertical: 'center',
-          horizontal: 'left',
-        }}
-        transformOrigin={{
-          vertical: 'center',
+          vertical: 'bottom',
           horizontal: 'right',
         }}
-        sx={{
-          '& .MuiPaper-root': {
-            mt: 0,
-            ml: -2,
-            borderRadius: 3,
-            boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
-            overflow: 'hidden',
-          },
+        transformOrigin={{
+          vertical: 'top',
+          horizontal: 'left',
         }}
+        PaperProps={{ sx: { width: 380, borderRadius: 3, mt: 2, boxShadow: '0 8px 24px rgba(0,0,0,0.15)' } }}
       >
-        <Box sx={{ p: 2, borderBottom: '1px solid #eee' }}>
+        <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #eee' }}>
           <Typography variant="h6">Уведомления</Typography>
+          {/* Кнопка "Прочитать все" появляется, только если есть непрочитанные */}
+          {unreadCount > 0 && (
+            <Button size="small" onClick={handleMarkAllAsRead}>
+              Прочитать все
+            </Button>
+          )}
         </Box>
+
         {loadingNotifications ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
             <CircularProgress />
@@ -688,64 +698,57 @@ export function Header() {
           <List sx={{ maxHeight: 400, overflow: 'auto', p: 1 }}>
             {notifications.length > 0 ? (
               notifications.map((n) => (
-                <ListItem
+                // Оборачиваем каждый элемент в MenuItem для правильного поведения и стилей при наведении
+                <MenuItem
                   key={n.id}
-                  divider
+                  // Если есть ссылка - это компонент Link, если нет - обычный div
+                  component={n.link ? Link : 'div'}
+                  to={n.link || '#'}
+                  onClick={handleNotificationsClose} // Закрываем поповер при клике на любой элемент
                   sx={{
-                    bgcolor: n.read ? 'transparent' : '#e3f2fd',
+                    display: 'block',
+                    whiteSpace: 'normal',
+                    bgcolor: n.read ? 'transparent' : 'rgba(25, 118, 210, 0.08)',
                     borderRadius: 2,
                     mb: 1,
-                    alignItems: 'flex-start',
+                    p: 0, // Убираем внутренние отступы MenuItem, чтобы ListItem занял все место
+                    '&:hover': {
+                        backgroundColor: n.read ? 'rgba(0, 0, 0, 0.04)' : 'rgba(25, 118, 210, 0.12)'
+                    }
                   }}
                 >
-                  <ListItemText
-                    primary={
-                      <Typography variant="body2" fontWeight="bold">
-                        {n.title}
-                      </Typography>
-                    }
-                    secondary={
-                      <>
-                        <Typography
-                          component="span"
-                          variant="body2"
-                          color="text.secondary"
+                  <ListItem sx={{ alignItems: 'flex-start' }}>
+                    <ListItemText
+                      primary={<Typography variant="body2" fontWeight="bold">{n.title}</Typography>}
+                      secondary={
+                        <>
+                          <Typography component="span" variant="body2" color="text.secondary">{n.message}</Typography>
+                          <Typography component="span" variant="caption" display="block" sx={{ mt: 0.5 }}>{formatDate(n.createdAt)}</Typography>
+                        </>
+                      }
+                    />
+                    {!n.read && (
+                      <Tooltip title="Пометить как прочитанное">
+                        <IconButton
+                          edge="end"
+                          size="small"
+                          // Предотвращаем переход по ссылке и закрытие меню при клике на эту кнопку
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            handleMarkAsRead(n.id);
+                          }}
                         >
-                          {n.message}
-                        </Typography>
-                        <Typography
-                          component="span"
-                          variant="caption"
-                          display="block"
-                          sx={{ mt: 0.5 }}
-                        >
-                          {formatDate(n.createdAt)}
-                        </Typography>
-                      </>
-                    }
-                  />
-                  {!n.read && (
-                    <Tooltip title="Пометить как прочитанное">
-                      <IconButton
-                        edge="end"
-                        size="small"
-                        onClick={() => handleMarkAsRead(n.id)}
-                      >
-                        <MarkEmailReadIcon fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
-                  )}
-                </ListItem>
+                          <MarkEmailReadIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    )}
+                  </ListItem>
+                </MenuItem>
               ))
             ) : (
-              <Typography
-                sx={{
-                  p: 2,
-                  textAlign: 'center',
-                  color: 'text.secondary',
-                }}
-              >
-                Нет новых уведомлений
+              <Typography sx={{ p: 3, textAlign: 'center', color: 'text.secondary' }}>
+                У вас пока нет уведомлений
               </Typography>
             )}
           </List>

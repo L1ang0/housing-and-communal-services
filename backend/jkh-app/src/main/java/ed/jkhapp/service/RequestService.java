@@ -59,13 +59,14 @@ public class RequestService {
 
         Request savedRequest = requestRepository.save(request);
 
-        // Уведомляем всех сотрудников и админов о новой заявке
+        String linkToRequest = "/requests#request-" + savedRequest.getId();
+
         List<User> staff = userRepository.findByRoles_NameIn(Set.of(ERole.ROLE_EMPLOYEE, ERole.ROLE_ADMIN));
         for (User employee : staff) {
+            // Передаем ссылку в метод создания уведомления
             notificationService.createNotification(employee, "Новая заявка #" + savedRequest.getId(),
-                    "Пользователь " + creator.getFullName() + " создал(а) новую заявку: '" + savedRequest.getTitle() + "'");
+                    "Пользователь " + creator.getFullName() + " создал(а) новую заявку...", linkToRequest);
         }
-
         return mapToDto(savedRequest);
     }
 
@@ -163,6 +164,8 @@ public class RequestService {
         comment.setAuthor(author);
         RequestComment savedComment = commentRepository.save(comment);
 
+        String linkToRequest = "/requests#request-" + requestId;
+
         // Отправляем уведомления о новом комментарии
         if (isOwner) { // Если пишет жилец, уведомляем персонал
             List<User> staffToNotify = userRepository.findByRoles_NameIn(Set.of(ERole.ROLE_EMPLOYEE, ERole.ROLE_ADMIN));
@@ -170,14 +173,14 @@ public class RequestService {
                 // Не отправляем уведомление самому себе, если админ/сотрудник комментирует свою же заявку
                 if (!employee.getId().equals(author.getId())) {
                     notificationService.createNotification(employee, "Новый комментарий в заявке #" + requestId,
-                            "Жилец " + author.getFullName() + " оставил комментарий.");
+                            "Жилец " + author.getFullName() + " оставил комментарий.", linkToRequest);
                 }
             }
         } else { // Если пишет сотрудник/админ, уведомляем автора заявки
             User requestCreator = request.getUser();
             if (!requestCreator.getId().equals(author.getId())) {
                 notificationService.createNotification(requestCreator, "Новый комментарий в вашей заявке #" + requestId,
-                        "Сотрудник " + author.getFullName() + " ответил на вашу заявку.");
+                        "Сотрудник " + author.getFullName() + " ответил на вашу заявку.", linkToRequest);
             }
         }
 
