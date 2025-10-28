@@ -81,6 +81,17 @@ public class RequestService {
         return requestRepository.findAllByOrderByCreatedAtDesc().stream().map(this::mapToDto).collect(Collectors.toList());
     }
 
+    // --- ДОБАВЬТЕ ЭТОТ ПРИВАТНЫЙ МЕТОД-ПЕРЕВОДЧИК ---
+    private String translateStatus(RequestStatus status) {
+        switch (status) {
+            case OPEN: return "Открыта";
+            case IN_PROGRESS: return "В работе";
+            case COMPLETED: return "Выполнена";
+            case CLOSED: return "Закрыта";
+            default: return status.name();
+        }
+    }
+
     @Transactional
     public RequestDto updateRequestStatus(Long requestId, UpdateRequestStatusDto dto, String employeeUsername) {
         Request request = requestRepository.findById(requestId).orElseThrow(() -> new ResourceNotFoundException("Заявка не найдена"));
@@ -97,7 +108,7 @@ public class RequestService {
 
         // Уведомляем автора заявки об изменении статуса
         notificationService.createNotification(request.getUser(), "Статус вашей заявки #" + requestId + " изменен",
-                "Сотрудник " + employee.getFullName() + " изменил статус на: " + newStatus.name());
+                "Сотрудник " + employee.getFullName() + " изменил статус на: '" + translateStatus(newStatus) + "'");
 
         return mapToDto(savedRequest);
     }
@@ -187,6 +198,8 @@ public class RequestService {
         return mapCommentToDto(savedComment);
     }
 
+
+
     // --- МЕТОДЫ-МАППЕРЫ ---
 
     private RequestDto mapToDto(Request request) {
@@ -205,7 +218,8 @@ public class RequestService {
                 request.getUser().getFullName(),
                 request.getAssignee() != null ? request.getAssignee().getId() : null,
                 request.getAssignee() != null ? request.getAssignee().getFullName() : null,
-                commentDtos
+                commentDtos,
+                request.getUpdatedAt()
         );
     }
 
@@ -216,6 +230,7 @@ public class RequestService {
                 comment.getCreatedAt(),
                 comment.getAuthor().getId(),
                 comment.getAuthor().getFullName()
+
         );
     }
 }

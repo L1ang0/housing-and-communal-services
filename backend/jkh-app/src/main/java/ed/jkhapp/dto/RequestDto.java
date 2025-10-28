@@ -19,5 +19,6 @@ public record RequestDto(
         // Информация об исполнителе
         Long assigneeId,
         String assigneeFullName,
-        List<CommentDto> comments
+        List<CommentDto> comments,
+        LocalDateTime updatedAt
 ) {}

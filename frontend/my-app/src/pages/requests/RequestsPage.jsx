@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  Box, Container, Typography, Button, CircularProgress, Alert, Card,
-  CardContent, Chip, Grid, Dialog, Tabs, Tab, TextField, DialogActions,
-  DialogTitle, Select, MenuItem, InputLabel, FormControl, Divider,
-  List, ListItem, ListItemText, Avatar, IconButton, Tooltip, Collapse, CardActions, DialogContent,
-  Paper, InputAdornment, Table, TableHead, TableRow, TableCell, TableBody, TableSortLabel, TableContainer
+    Box, Container, Typography, Button, CircularProgress, Alert, Card,
+    CardContent, Chip, Grid, Dialog, Tabs, Tab, TextField, DialogActions,
+    DialogTitle, Select, MenuItem, InputLabel, FormControl, Divider,
+    List, ListItem, ListItemText, Avatar, IconButton, Tooltip, Collapse, CardActions, DialogContent,
+    Paper, InputAdornment, Table, TableHead, TableRow, TableCell, TableBody, TableSortLabel, TableContainer
 } from '@mui/material';
-import { 
+import {
     Add as AddIcon, Chat as ChatIcon,
     Send as SendIcon, ExpandMore as ExpandMoreIcon, Delete as DeleteIcon, Edit as EditIcon,
     Search as SearchIcon
@@ -57,66 +57,127 @@ const CommentSection = ({ request, onCommentAdded }) => {
     );
 };
 
-// Компонент для одной карточки заявки
-const RequestCard = ({ request, canManage, canCancel, canEdit, onStatusChange, onCancel, onEdit, onCommentAdded }) => {
-    const [expanded, setExpanded] = useState(false);
-    const statusMap = { OPEN: { label: 'Открыта' }, IN_PROGRESS: { label: 'В работе' }, COMPLETED: { label: 'Выполнена' }, CLOSED: { label: 'Закрыта' } };
-    return (
-        <Card sx={{mb: 2, borderRadius: 3, boxShadow: '0 4px 12px rgba(0,0,0,0.08)'}}>
-            <CardContent>
-                <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-                    <Typography variant="h6">{request.title}</Typography>
-                    <StatusChip status={request.status} />
-                </Box>
-                <Typography variant="body2" color="text.secondary">Объект: {request.unitAddress}</Typography>
-                <Typography variant="body2" color="text.secondary">Автор: {request.creatorFullName}</Typography>
-                {request.assigneeFullName && <Typography variant="body2" color="text.secondary">Исполнитель: {request.assigneeFullName}</Typography>}
-                <Typography variant="body2" color="text.secondary">Создана: {new Date(request.createdAt).toLocaleString('ru-RU')}</Typography>
-                <Typography sx={{mt: 2}}>{request.description}</Typography>
-            </CardContent>
-            <Collapse in={expanded} timeout="auto" unmountOnExit>
-                <CardContent sx={{pt: 0}}><Divider /><CommentSection request={request} onCommentAdded={onCommentAdded} /></CardContent>
-            </Collapse>
-            <CardActions sx={{justifyContent: 'space-between'}}>
-                <Button onClick={() => setExpanded(!expanded)} startIcon={<ChatIcon />} size="small">Комментарии ({request.comments?.length || 0})</Button>
-                <Box sx={{display: 'flex', gap: 1}}>
-                    {canEdit && <Button color="primary" size="small" startIcon={<EditIcon />} onClick={() => onEdit(request)}>Редактировать</Button>}
-                    {canCancel && <Button color="error" size="small" startIcon={<DeleteIcon />} onClick={() => onCancel(request.id)}>Отменить</Button>}
-                    {canManage && (
-                        <FormControl size="small" sx={{minWidth: 140}}>
-                            <InputLabel>Статус</InputLabel>
-                            <Select value={request.status} label="Статус" onChange={(e) => onStatusChange(request.id, e.target.value)}>
-                                {Object.keys(statusMap).map(statusKey => (<MenuItem key={statusKey} value={statusKey}>{statusMap[statusKey].label}</MenuItem>))}
-                            </Select>
-                        </FormControl>
-                    )}
-                </Box>
-            </CardActions>
-        </Card>
-    );
-};
+// Компонент для одной строки таблицы (RequestTableRow)
+const RequestTableRow = ({ request, isNew, canManage, canEdit, canCancel, onStatusChange, onCancel, onEdit, onCommentAdded, onMarkAsRead }) => {
+    const [open, setOpen] = useState(false);
 
-const RequestTableRow = ({ request, canManage, canEdit, canCancel, onStatusChange, onCancel, onEdit, onCommentAdded }) => {
-    const [open, setOpen] = useState(false); // Состояние для раскрытия этой конкретной строки
+    const handleExpandClick = () => {
+        if (isNew && !open) {
+            onMarkAsRead(request.id);
+        }
+        setOpen(!open);
+    };
 
     return (
         <React.Fragment>
             {/* Основная видимая строка */}
-            <TableRow hover sx={{ '& > *': { borderBottom: 'unset' } }}>
-                <TableCell sx={{width: '5%'}}>
-                    <IconButton aria-label="expand row" size="small" onClick={() => setOpen(!open)}>
-                        <ExpandMoreIcon sx={{transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s'}}/>
+            <TableRow hover sx={{
+                backgroundColor: isNew ? 'rgba(25, 118, 210, 0.08)' : 'transparent',
+                transition: 'all 0.3s ease-in-out',
+                '&:hover': {
+                    backgroundColor: isNew ? 'rgba(25, 118, 210, 0.12)' : 'rgba(0, 0, 0, 0.04)',
+                    transform: 'translateY(-1px)',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
+                },
+                '& > *': { borderBottom: 'unset' }
+            }}>
+                <TableCell sx={{ width: '5%' }}>
+                    <IconButton 
+                        aria-label="expand row" 
+                        size="small" 
+                        onClick={handleExpandClick}
+                        sx={{
+                            transition: 'all 0.2s',
+                            '&:hover': {
+                                backgroundColor: 'primary.main',
+                                color: 'white',
+                                transform: 'scale(1.1)'
+                            }
+                        }}
+                    >
+                        <ExpandMoreIcon sx={{ 
+                            transform: open ? 'rotate(180deg)' : 'none', 
+                            transition: 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)' 
+                        }}/>
                     </IconButton>
                 </TableCell>
-                <TableCell>{new Date(request.createdAt).toLocaleDateString('ru-RU')}</TableCell>
-                <TableCell><Tooltip title={request.title}><Typography noWrap maxWidth={150}>{request.title}</Typography></Tooltip></TableCell>
-                <TableCell>{request.creatorFullName}</TableCell>
-                <TableCell>{request.unitAddress}</TableCell>
-                <TableCell><StatusChip status={request.status} /></TableCell>
+                <TableCell>
+                    <Typography variant="body2" fontWeight="500">
+                        {new Date(request.createdAt).toLocaleDateString('ru-RU')}
+                    </Typography>
+                </TableCell>
+                <TableCell>
+                    <Tooltip title={request.title}>
+                        <Typography noWrap sx={{ 
+                            maxWidth: 150,
+                            fontWeight: '500',
+                            color: 'text.primary'
+                        }}>
+                            {request.title}
+                        </Typography>
+                    </Tooltip>
+                </TableCell>
+                <TableCell>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Avatar 
+                            sx={{ 
+                                width: 32, 
+                                height: 32, 
+                                fontSize: '0.875rem',
+                                bgcolor: 'primary.light'
+                            }}
+                        >
+                            {request.creatorFullName?.split(' ').map(n => n[0]).join('')}
+                        </Avatar>
+                        <Typography variant="body2" fontWeight="500">
+                            {request.creatorFullName}
+                        </Typography>
+                    </Box>
+                </TableCell>
+                <TableCell>
+                    <Typography variant="body2" color="text.secondary">
+                        {request.unitAddress}
+                    </Typography>
+                </TableCell>
+                <TableCell>
+                    <StatusChip status={request.status} />
+                </TableCell>
                 <TableCell align="right">
-                    <Box sx={{display: 'flex', gap: 0.5, justifyContent: 'flex-end'}}>
-                        {canEdit && <Tooltip title="Редактировать"><IconButton size="small" onClick={() => onEdit(request)}><EditIcon /></IconButton></Tooltip>}
-                        {canCancel && <Tooltip title="Отменить"><IconButton size="small" onClick={() => onCancel(request.id)}><DeleteIcon color="error" /></IconButton></Tooltip>}
+                    <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'flex-end' }}>
+                        {canEdit && (
+                            <Tooltip title="Редактировать">
+                                <IconButton 
+                                    size="small" 
+                                    onClick={() => onEdit(request)}
+                                    sx={{
+                                        backgroundColor: 'action.hover',
+                                        '&:hover': {
+                                            backgroundColor: 'primary.main',
+                                            color: 'white'
+                                        }
+                                    }}
+                                >
+                                    <EditIcon fontSize="small" />
+                                </IconButton>
+                            </Tooltip>
+                        )}
+                        {canCancel && (
+                            <Tooltip title="Отменить">
+                                <IconButton 
+                                    size="small" 
+                                    onClick={() => onCancel(request.id)}
+                                    sx={{
+                                        backgroundColor: 'rgba(211, 47, 47, 0.08)',
+                                        '&:hover': {
+                                            backgroundColor: 'error.main',
+                                            color: 'white'
+                                        }
+                                    }}
+                                >
+                                    <DeleteIcon fontSize="small" />
+                                </IconButton>
+                            </Tooltip>
+                        )}
                     </Box>
                 </TableCell>
             </TableRow>
@@ -125,23 +186,123 @@ const RequestTableRow = ({ request, canManage, canEdit, canCancel, onStatusChang
             <TableRow>
                 <TableCell style={{ paddingBottom: 0, paddingTop: 0 }} colSpan={7}>
                     <Collapse in={open} timeout="auto" unmountOnExit>
-                        <Box sx={{ margin: 2, p: 2, backgroundColor: '#f9f9f9', borderRadius: 2 }}>
-                            <Typography variant="h6" gutterBottom component="div">Детали заявки</Typography>
-                            <Typography paragraph><strong>Описание:</strong> {request.description}</Typography>
+                        <Box sx={{ 
+                            margin: 2, 
+                            p: 3, 
+                            backgroundColor: 'background.default',
+                            border: '1px solid',
+                            borderColor: 'divider',
+                            borderRadius: 3,
+                            boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
+                            position: 'relative',
+                            overflow: 'hidden',
+                            '&::before': {
+                                content: '""',
+                                position: 'absolute',
+                                top: 0,
+                                left: 0,
+                                width: 4,
+                                height: '100%',
+                                backgroundColor: 'primary.main'
+                            }
+                        }}>
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 3 }}>
+                                <Typography 
+                                    variant="h6" 
+                                    component="div" 
+                                    sx={{ 
+                                        fontWeight: '600',
+                                        color: 'text.primary',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: 1
+                                    }}
+                                >
+                                    <ChatIcon color="primary" />
+                                    Детали заявки
+                                </Typography>
+                                <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                                    <Typography variant="body2" color="text.secondary">
+                                        Создана: {new Date(request.createdAt).toLocaleString('ru-RU')}
+                                    </Typography>
+                                    {request.updatedAt !== request.createdAt && (
+                                        <Typography variant="body2" color="text.secondary">
+                                            • Обновлена: {new Date(request.updatedAt).toLocaleString('ru-RU')}
+                                        </Typography>
+                                    )}
+                                </Box>
+                            </Box>
+                            
+                            <Box sx={{ mb: 3 }}>
+                                <Typography 
+                                    variant="subtitle1" 
+                                    sx={{ 
+                                        fontWeight: '600', 
+                                        mb: 1,
+                                        color: 'text.primary'
+                                    }}
+                                >
+                                    Описание
+                                </Typography>
+                                <Paper 
+                                    variant="outlined" 
+                                    sx={{ 
+                                        p: 2, 
+                                        backgroundColor: 'background.paper',
+                                        borderColor: 'divider',
+                                        borderRadius: 2
+                                    }}
+                                >
+                                    <Typography 
+                                        variant="body1" 
+                                        sx={{ 
+                                            lineHeight: 1.6,
+                                            color: 'text.primary'
+                                        }}
+                                    >
+                                        {request.description}
+                                    </Typography>
+                                </Paper>
+                            </Box>
                             
                             {canManage && (
-                                <FormControl size="small" sx={{minWidth: 160, mt: 1, mb: 2}}>
-                                    <InputLabel>Изменить статус</InputLabel>
-                                    <Select value={request.status} label="Изменить статус" onChange={(e) => onStatusChange(request.id, e.target.value)}>
-                                        <MenuItem value="OPEN">Открыта</MenuItem>
-                                        <MenuItem value="IN_PROGRESS">В работу</MenuItem>
-                                        <MenuItem value="COMPLETED">Выполнена</MenuItem>
-                                        <MenuItem value="CLOSED">Закрыта</MenuItem>
-                                    </Select>
-                                </FormControl>
+                                <Box sx={{ mb: 3 }}>
+                                    <Typography 
+                                        variant="subtitle1" 
+                                        sx={{ 
+                                            fontWeight: '600', 
+                                            mb: 2,
+                                            color: 'text.primary'
+                                        }}
+                                    >
+                                        Управление статусом
+                                    </Typography>
+                                    <FormControl 
+                                        size="small" 
+                                        sx={{ 
+                                            minWidth: 200,
+                                            '& .MuiOutlinedInput-root': {
+                                                borderRadius: 2,
+                                                backgroundColor: 'background.paper'
+                                            }
+                                        }}
+                                    >
+                                        <InputLabel>Изменить статус</InputLabel>
+                                        <Select 
+                                            value={request.status} 
+                                            label="Изменить статус" 
+                                            onChange={(e) => onStatusChange(request.id, e.target.value)}
+                                        >
+                                            <MenuItem value="OPEN">Открыта</MenuItem>
+                                            <MenuItem value="IN_PROGRESS">В работе</MenuItem>
+                                            <MenuItem value="COMPLETED">Выполнена</MenuItem>
+                                            <MenuItem value="CLOSED">Закрыта</MenuItem>
+                                        </Select>
+                                    </FormControl>
+                                </Box>
                             )}
                             
-                            <Divider />
+                            <Divider sx={{ my: 3 }} />
                             <CommentSection request={request} onCommentAdded={onCommentAdded} />
                         </Box>
                     </Collapse>
@@ -150,7 +311,6 @@ const RequestTableRow = ({ request, canManage, canEdit, canCancel, onStatusChang
         </React.Fragment>
     );
 };
-
 
 // Модальное окно для создания/редактирования заявки
 const RequestModal = ({ open, onClose, onSave, userUnits, request }) => {
@@ -187,7 +347,7 @@ const RequestModal = ({ open, onClose, onSave, userUnits, request }) => {
                 <FormControl fullWidth sx={{mt: 2}} required disabled={isEditing}>
                     <InputLabel>Объект</InputLabel>
                     <Select value={unitId} label="Объект" onChange={e => setUnitId(e.target.value)}>
-                        {userUnits.map(unit => <MenuItem key={unit.id} value={unit.id}>{unit.address}, {unit.apartmentNumber || 'Частный дом'}</MenuItem>)}
+                        {userUnits.map(unit => <MenuItem key={unit.id} value={unit.id}>{`${unit.address}, ${unit.apartmentNumber || 'Частный дом'}`}</MenuItem>)}
                     </Select>
                 </FormControl>
                 <TextField margin="dense" label="Тема заявки" fullWidth required value={title} onChange={e => setTitle(e.target.value)} />
@@ -204,20 +364,28 @@ const RequestModal = ({ open, onClose, onSave, userUnits, request }) => {
 // --- ГЛАВНЫЙ КОМПОНЕНТ СТРАНИЦЫ ---
 export function RequestsPage() {
     const { user: currentUser, hasRole } = useAuth();
-    
+
     const [myRequests, setMyRequests] = useState([]);
     const [allRequests, setAllRequests] = useState([]);
     const [userUnits, setUserUnits] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-    
+
     const [view, setView] = useState('my');
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('ALL');
-    const [order, setOrder] = useState('desc');
-    const [orderBy, setOrderBy] = useState('createdAt');
-    
-    const [modal, setModal] = useState({ open: false, data: null }); // Единое состояние для модалки
+
+    const [modal, setModal] = useState({ open: false, data: null });
+
+    // Ключ для localStorage.
+    const LAST_VIEWED_KEY = `lastViewedRequests_${currentUser?.id}`;
+    const [lastViewed, setLastViewed] = useState(() => {
+        const saved = localStorage.getItem(LAST_VIEWED_KEY);
+        return saved ? new Date(saved) : new Date(0);
+    });
+
+    // <-- ИЗМЕНЕНИЕ: Новое состояние для хранения ID "прочитанных" заявок
+    const [manuallyReadIds, setManuallyReadIds] = useState(new Set());
 
     const canCreate = hasRole('ROLE_RESIDENT');
     const canManage = hasRole('ROLE_EMPLOYEE');
@@ -228,6 +396,9 @@ export function RequestsPage() {
             setView('all');
         }
         fetchData();
+        return () => {
+            localStorage.setItem(LAST_VIEWED_KEY, new Date().toISOString());
+        };
     }, []);
 
     const fetchData = async () => {
@@ -252,71 +423,50 @@ export function RequestsPage() {
             setLoading(false);
         }
     };
+
+    // <-- ИЗМЕНЕНИЕ: Функция для пометки заявки как прочитанной
+    const handleMarkAsRead = (requestId) => {
+        setManuallyReadIds(prevIds => {
+            const newIds = new Set(prevIds);
+            newIds.add(requestId);
+            return newIds;
+        });
+    };
     
-    const sortedAndFilteredRequests = useMemo(() => {
-        const source = view === 'all' ? allRequests : myRequests;
-        
-        // Фильтрация
-        let filtered = source;
+    const filteredRequests = useMemo(() => {
+        let source = view === 'all' ? allRequests : myRequests;
+
         if (statusFilter !== 'ALL') {
-            filtered = filtered.filter(req => req.status === statusFilter);
+            source = source.filter(req => req.status === statusFilter);
         }
         if (searchTerm) {
             const lowerSearch = searchTerm.toLowerCase();
-            filtered = filtered.filter(req => 
+            source = source.filter(req =>
                 req.title.toLowerCase().includes(lowerSearch) ||
                 req.creatorFullName.toLowerCase().includes(lowerSearch) ||
                 req.unitAddress.toLowerCase().includes(lowerSearch)
             );
         }
-
-        // Сортировка
-        filtered.sort((a, b) => {
-            let aValue = a[orderBy];
-            let bValue = b[orderBy];
-            
-            // Для сортировки по пользователю
-            if (orderBy === 'creatorFullName') {
-                aValue = a.creatorFullName;
-                bValue = b.creatorFullName;
-            }
-
-            if (aValue < bValue) return order === 'asc' ? -1 : 1;
-            if (aValue > bValue) return order === 'asc' ? 1 : -1;
-            return 0;
-        });
-
-        return filtered;
-    }, [view, allRequests, myRequests, statusFilter, searchTerm, order, orderBy]);
-
-    const handleSortRequest = (property) => {
-        const isAsc = orderBy === property && order === 'asc';
-        setOrder(isAsc ? 'desc' : 'asc');
-        setOrderBy(property);
-    };
-
-    const filteredRequests = useMemo(() => {
-        const source = view === 'all' ? allRequests : myRequests;
-        if (statusFilter === 'ALL') return source;
-        return source.filter(req => req.status === statusFilter);
-    }, [view, statusFilter, allRequests, myRequests]);
+        
+        return source;
+    }, [view, allRequests, myRequests, statusFilter, searchTerm]);
     
     const handleSave = async (requestData) => {
         try {
-            if (modal.data?.id) { // Если есть ID, значит редактируем
+            if (modal.data?.id) {
                 await updateRequest(modal.data.id, requestData);
-            } else { // Иначе создаем
+            } else {
                 await createRequest(requestData);
             }
             fetchData();
         } catch (err) { setError('Не удалось сохранить заявку.'); }
     };
-    
+
     const handleStatusChange = async (requestId, newStatus) => {
         try { await updateRequestStatus(requestId, newStatus); fetchData(); } 
         catch (err) { setError('Не удалось обновить статус.'); }
     };
-    
+
     const handleCancel = async (requestId) => {
         if (window.confirm('Вы уверены, что хотите отменить (удалить) эту заявку?')) {
             try { await cancelRequest(requestId); fetchData(); } 
@@ -325,27 +475,102 @@ export function RequestsPage() {
     };
 
     return (
-        <Container sx={{py: 4}}>
-            <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 4}}>
-                <Typography variant="h4" fontWeight="bold">Заявки</Typography>
-                {canCreate && (
-                    <Button variant="contained" startIcon={<AddIcon />} onClick={() => setModal({open: true, data: null})}>
-                        Создать заявку
-                    </Button>
-                )}
-            </Box>
+        <Container sx={{ py: 4 }}>
+            {/* УЛУЧШЕННЫЙ ЗАГОЛОВОК С КНОПКОЙ */}
+            <Paper 
+                sx={{ 
+                    p: 4, 
+                    mb: 4, 
+                    borderRadius: 3,
+                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    color: 'white',
+                    position: 'relative',
+                    overflow: 'hidden',
+                    '&::before': {
+                        content: '""',
+                        position: 'absolute',
+                        top: 0,
+                        right: 0,
+                        width: '200px',
+                        height: '200px',
+                        background: 'rgba(255,255,255,0.1)',
+                        borderRadius: '50%',
+                        transform: 'translate(30%, -30%)'
+                    }
+                }}
+            >
+                <Box sx={{ 
+                    display: 'flex', 
+                    justifyContent: 'space-between', 
+                    alignItems: 'center',
+                    position: 'relative',
+                    zIndex: 1
+                }}>
+                    <Box>
+                        <Typography 
+                            variant="h3" 
+                            fontWeight="700" 
+                            sx={{ 
+                                mb: 1,
+                                textShadow: '0 2px 4px rgba(0,0,0,0.3)'
+                            }}
+                        >
+                            Заявки
+                        </Typography>
+                        <Typography 
+                            variant="h6" 
+                            sx={{ 
+                                opacity: 0.9,
+                                fontWeight: 300
+                            }}
+                        >
+                            Управление заявками и обращениями
+                        </Typography>
+                    </Box>
+                    
+                    {canCreate && (
+                        <Button 
+                            variant="contained" 
+                            startIcon={<AddIcon />} 
+                            onClick={() => setModal({ open: true, data: null })}
+                            sx={{
+                                backgroundColor: 'white',
+                                color: 'primary.main',
+                                px: 3,
+                                py: 1.5,
+                                borderRadius: 3,
+                                fontWeight: '600',
+                                fontSize: '1rem',
+                                textTransform: 'none',
+                                boxShadow: '0 4px 20px rgba(0,0,0,0.2)',
+                                transition: 'all 0.3s ease',
+                                '&:hover': {
+                                    backgroundColor: 'white',
+                                    transform: 'translateY(-2px)',
+                                    boxShadow: '0 6px 25px rgba(0,0,0,0.3)'
+                                },
+                                '& .MuiButton-startIcon': {
+                                    '& svg': {
+                                        fontSize: '1.5rem'
+                                    }
+                                }
+                            }}
+                        >
+                            Создать заявку
+                        </Button>
+                    )}
+                </Box>
+            </Paper>
             
             {error && <Alert severity="error" sx={{mb: 2}} onClose={() => setError('')}>{error}</Alert>}
-    
-            {/* Вкладки для переключения вида (если у пользователя есть обе роли) */}
+
             {canViewAll && canCreate && (
                 <Tabs value={view} onChange={(e, newValue) => setView(newValue)} sx={{mb: 2}}>
                     <Tab label="Мои заявки" value="my" />
                     <Tab label="Все заявки" value="all" />
                 </Tabs>
             )}
-    
-            {/* Панель фильтров и поиска (появляется для любого вида) */}
+
             <Paper sx={{p: 2, mb: 3, borderRadius: 3}}>
                 <Grid container spacing={2} alignItems="center">
                     <Grid item xs={12} md={6}>
@@ -367,14 +592,13 @@ export function RequestsPage() {
                     </Grid>
                 </Grid>
             </Paper>
-    
+
             {loading ? <CircularProgress /> : (
-                // --- НАЧАЛО ИЗМЕНЕНИЙ В РЕНДЕРИНГЕ ---
                 <TableContainer component={Paper} sx={{borderRadius: 3}}>
                     <Table>
                         <TableHead>
                             <TableRow>
-                                <TableCell /> {/* Пустая ячейка для стрелки */}
+                                <TableCell />
                                 <TableCell>Дата</TableCell>
                                 <TableCell>Тема</TableCell>
                                 <TableCell>Автор</TableCell>
@@ -387,12 +611,18 @@ export function RequestsPage() {
                             {filteredRequests.length > 0 ? filteredRequests.map(req => {
                                 const isOwner = currentUser && req.creatorId === currentUser.id;
                                 const canEdit = isOwner && req.status === 'OPEN';
-                                // Сотрудник теперь тоже может отменять любую заявку
-                                const canCancel = (isOwner && req.status === 'OPEN') || canManage;
+                                const canCancel = (isOwner || req.status === 'OPEN') || canManage;
+
+                                // <-- ИЗМЕНЕНИЕ: Обновленная логика для определения, нужно ли подсвечивать строку
+                                const isNewOrUpdated = new Date(req.updatedAt) > lastViewed;
+                                const wasManuallyRead = manuallyReadIds.has(req.id);
+                                const shouldHighlight = isNewOrUpdated && !wasManuallyRead;
+
                                 return (
                                     <RequestTableRow
                                         key={req.id}
                                         request={req}
+                                        isNew={shouldHighlight} // <-- Передаем итоговый флаг подсветки
                                         canManage={canManage}
                                         canEdit={canEdit}
                                         canCancel={canCancel}
@@ -400,6 +630,7 @@ export function RequestsPage() {
                                         onCancel={handleCancel}
                                         onEdit={(requestToEdit) => setModal({open: true, data: requestToEdit})}
                                         onCommentAdded={fetchData}
+                                        onMarkAsRead={handleMarkAsRead} // <-- Передаем обработчик в дочерний компонент
                                     />
                                 );
                             }) : (
@@ -412,10 +643,15 @@ export function RequestsPage() {
                         </TableBody>
                     </Table>
                 </TableContainer>
-                // --- КОНЕЦ ИЗМЕНЕНИЙ В РЕНДЕРИНГЕ ---
             )}
 
-            <RequestModal open={modal.open} onClose={() => setModal({open: false, data: null})} onSave={handleSave} userUnits={userUnits} request={modal.data} />
+            <RequestModal 
+                open={modal.open} 
+                onClose={() => setModal({open: false, data: null})} 
+                onSave={handleSave} 
+                userUnits={userUnits}
+                request={modal.data}
+            />
         </Container>
     );
 }

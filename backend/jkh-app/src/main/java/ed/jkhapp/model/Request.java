@@ -29,6 +29,9 @@ public class Request {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt = LocalDateTime.now();
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "unit_id", nullable = false)
     private ResidentialUnit residentialUnit;
@@ -44,6 +47,11 @@ public class Request {
     @OneToMany(mappedBy = "request", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("createdAt ASC") // Сортируем комментарии по дате
     private List<RequestComment> comments = new ArrayList<>();
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
 
     // Конструкторы
     public Request() {
@@ -93,6 +101,10 @@ public class Request {
         return assignee;
     }
 
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
     // Сеттеры
     public void setId(Long id) {
         this.id = id;
@@ -112,6 +124,10 @@ public class Request {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
     }
 
     public void setResidentialUnit(ResidentialUnit residentialUnit) {
