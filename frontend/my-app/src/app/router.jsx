@@ -24,6 +24,7 @@ import { MyUnitsPage } from '../pages/units/MyUnitsPage';
 import { AdminUnitRequestsPage } from '../pages/admin/AdminUnitRequestsPage';
 import { AllUnitsPage } from '../pages/admin/AllUnitsPage';
 import { RequestsPage } from '../pages/requests/RequestsPage';
+import { BillingAdminPage } from '../pages/admin/BillingAdminPage';
 
 export const router = createBrowserRouter([
   {
@@ -121,7 +122,10 @@ export const router = createBrowserRouter([
         path: 'requests', 
         element: <RequestsPage /> 
       },
-
+      {
+        path: 'admin/billing',
+        element: <BillingAdminPage/>
+      }
       // TODO: В будущем здесь появятся новые маршруты:
       // - /requests (заявки)
       // - /invoices (счета и квитанции)

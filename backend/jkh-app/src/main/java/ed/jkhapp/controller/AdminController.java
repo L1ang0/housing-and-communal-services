@@ -4,7 +4,6 @@ import ed.jkhapp.dto.*;
 import ed.jkhapp.model.ResidentialUnit; // <-- ДОБАВЬТЕ ЭТОТ ИМПОРТ
 import ed.jkhapp.service.ResidentialUnitService; // <-- ДОБАВЬТЕ ЭТОТ ИМПОРТ
 import ed.jkhapp.dto.PendingUnitDto;
-import ed.jkhapp.service.TariffService;
 import ed.jkhapp.service.UserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,30 +21,14 @@ public class AdminController {
     // --- ИЗМЕНЕНИЕ: ДОБАВЛЯЕМ ResidentialUnitService ---
     private final UserService userService;
     private final ResidentialUnitService unitService;
-    private final TariffService tariffService;
 
-    public AdminController(ResidentialUnitService unitService, TariffService tariffService, UserService userService) {
+    public AdminController(ResidentialUnitService unitService, UserService userService) {
         this.unitService = unitService;
-        this.tariffService = tariffService;
         this.userService = userService;
     }
 
     // --- Управление Услугами и Тарифами (остается без изменений) ---
 
-    @PostMapping("/services")
-    public ResponseEntity<ServiceDto> createService(@RequestBody ServiceDto serviceDto) {
-        return new ResponseEntity<>(tariffService.createService(serviceDto), HttpStatus.CREATED);
-    }
-
-    @GetMapping("/services")
-    public ResponseEntity<List<ServiceDto>> getAllServices() {
-        return ResponseEntity.ok(tariffService.getAllServices());
-    }
-
-    @PostMapping("/tariffs")
-    public ResponseEntity<TariffDto> createTariff(@RequestBody TariffDto tariffDto) {
-        return new ResponseEntity<>(tariffService.createTariff(tariffDto), HttpStatus.CREATED);
-    }
 
     // --- Управление Жилым Фондом ---
 

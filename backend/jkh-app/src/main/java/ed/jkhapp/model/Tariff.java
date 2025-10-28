@@ -3,39 +3,71 @@ package ed.jkhapp.model;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Objects;
 
 @Entity
 @Table(name = "tariffs")
 public class Tariff {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "tariff_id")
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "service_id")
-    private Service service;
+    @JoinColumn(name = "service_type_id", nullable = false)
+    private ServiceType serviceType;
 
-    @Column(name = "price_per_unit", precision = 12, scale = 4)
-    private BigDecimal pricePerUnit;
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal price;
 
-    @Column(name = "start_date")
-    private LocalDate startDate;
+    @Column(nullable = false)
+    private String unitOfMeasurement; // например, "куб. м", "кв. м", "чел."
 
-    @Column(name = "end_date")
-    private LocalDate endDate;
+    @Column(nullable = false)
+    private LocalDate effectiveDate; // Дата, с которой тариф вступает в силу
+
+    // Конструкторы, Геттеры, Сеттеры, equals и hashCode
 
     public Tariff() {
     }
 
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-    public Service getService() { return service; }
-    public void setService(Service service) { this.service = service; }
-    public BigDecimal getPricePerUnit() { return pricePerUnit; }
-    public void setPricePerUnit(BigDecimal pricePerUnit) { this.pricePerUnit = pricePerUnit; }
-    public LocalDate getStartDate() { return startDate; }
-    public void setStartDate(LocalDate startDate) { this.startDate = startDate; }
-    public LocalDate getEndDate() { return endDate; }
-    public void setEndDate(LocalDate endDate) { this.endDate = endDate; }
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public ServiceType getServiceType() {
+        return serviceType;
+    }
+
+    public void setServiceType(ServiceType serviceType) {
+        this.serviceType = serviceType;
+    }
+
+    public BigDecimal getPrice() {
+        return price;
+    }
+
+    public void setPrice(BigDecimal price) {
+        this.price = price;
+    }
+
+    public String getUnitOfMeasurement() {
+        return unitOfMeasurement;
+    }
+
+    public void setUnitOfMeasurement(String unitOfMeasurement) {
+        this.unitOfMeasurement = unitOfMeasurement;
+    }
+
+    public LocalDate getEffectiveDate() {
+        return effectiveDate;
+    }
+
+    public void setEffectiveDate(LocalDate effectiveDate) {
+        this.effectiveDate = effectiveDate;
+    }
 }

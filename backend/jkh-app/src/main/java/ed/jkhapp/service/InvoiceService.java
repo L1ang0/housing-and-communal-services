@@ -1,7 +1,6 @@
 package ed.jkhapp.service;
 
-import ed.jkhapp.dto.InvoiceDetailDto;
-import ed.jkhapp.dto.InvoiceDto;
+import ed.jkhapp.dto.InvoiceDto;       // и этот DTO
 import ed.jkhapp.exception.ResourceNotFoundException;
 import ed.jkhapp.model.*;
 import ed.jkhapp.model.enums.InvoiceStatus;
@@ -15,23 +14,22 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
-import java.util.stream.Collectors;
 
 @Service
 public class InvoiceService {
 
     private final InvoiceRepository invoiceRepository;
-    private final AccountRepository accountRepository;
-    private final ServiceRepository serviceRepository;
+    private final PersonalAccountRepository personalAccountRepository;
+    private final ServiceTypeRepository serviceTypeRepository; // Используем ServiceType
     private final TariffRepository tariffRepository;
     private final UserRepository userRepository;
 
-    public InvoiceService(InvoiceRepository invoiceRepository, AccountRepository accountRepository,
-                          ServiceRepository serviceRepository, TariffRepository tariffRepository,
+    public InvoiceService(InvoiceRepository invoiceRepository, PersonalAccountRepository personalAccountRepository,
+                          ServiceTypeRepository serviceTypeRepository, TariffRepository tariffRepository,
                           UserRepository userRepository) {
         this.invoiceRepository = invoiceRepository;
-        this.accountRepository = accountRepository;
-        this.serviceRepository = serviceRepository;
+        this.personalAccountRepository = personalAccountRepository;
+        this.serviceTypeRepository = serviceTypeRepository;
         this.tariffRepository = tariffRepository;
         this.userRepository = userRepository;
     }
@@ -41,96 +39,72 @@ public class InvoiceService {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        List<Account> userAccounts = accountRepository.findByOwnerId(user.getId());
+        List<PersonalAccount> userAccounts = personalAccountRepository.findByOwnerId(user.getId());
         List<Invoice> invoices = new ArrayList<>();
-        for (Account account : userAccounts) {
-            invoices.addAll(invoiceRepository.findByAccount_IdOrderByPeriodStartDesc(account.getId()));
+        for (PersonalAccount account : userAccounts) {
+            invoices.addAll(invoiceRepository.findByPersonalAccountIdOrderByPeriodDesc(account.getId()));
         }
 
-        return invoices.stream().map(this::mapToDto).collect(Collectors.toList());
+        // Тут нужно будет создать маппер в DTO
+        // return invoices.stream().map(this::mapToDto).collect(Collectors.toList());
+        return new ArrayList<>(); // Временная заглушка
     }
 
     /**
      * Генерирует ежемесячные квитанции для ВСЕХ лицевых счетов в системе.
-     * В реальном приложении этот метод будет вызываться по расписанию (e.g., @Scheduled).
      */
     @Transactional
     public void generateMonthlyInvoices() {
-        List<Account> allAccounts = accountRepository.findAll();
-        List<ed.jkhapp.model.Service> allServices = serviceRepository.findAll();
-        LocalDate today = LocalDate.now();
-        LocalDate periodStart = today.withDayOfMonth(1).minusMonths(1);
-        LocalDate periodEnd = periodStart.withDayOfMonth(periodStart.lengthOfMonth());
+        List<PersonalAccount> allAccounts = personalAccountRepository.findAll();
+        List<ServiceType> allServiceTypes = serviceTypeRepository.findAll();
+        LocalDate period = LocalDate.now().withDayOfMonth(1).minusMonths(1); // За прошлый месяц
 
-        for (Account account : allAccounts) {
+        for (PersonalAccount account : allAccounts) {
             Invoice invoice = new Invoice();
-            invoice.setAccount(account);
-            invoice.setPeriodStart(periodStart);
-            invoice.setPeriodEnd(periodEnd);
-            invoice.setStatus(InvoiceStatus.Выставлена);
+            invoice.setPersonalAccount(account);
+            invoice.setPeriod(period);
+            invoice.setStatus(InvoiceStatus.UNPAID);
 
-            List<InvoiceDetail> details = new ArrayList<>();
+            List<InvoiceLine> lines = new ArrayList<>();
             BigDecimal totalAmount = BigDecimal.ZERO;
 
-            for (ed.jkhapp.model.Service service : allServices) {
-                // Находим активный тариф для услуги на расчетный период
-                Tariff activeTariff = tariffRepository.findActiveTariffForService(service.getId(), periodStart)
-                        .orElse(null);
+            for (ServiceType serviceType : allServiceTypes) {
+                // Находим самый актуальный тариф для услуги
+                Tariff activeTariff = tariffRepository.findByServiceTypeIdOrderByEffectiveDateDesc(serviceType.getId())
+                        .stream().findFirst().orElse(null);
 
                 if (activeTariff != null) {
-                    // !!! ВАЖНО: Симуляция потребления. В реальной системе эти данные
-                    // будут поступать из системы учета (счетчики, нормативы).
-                    BigDecimal consumption = simulateConsumption(service, account.getResidentialUnit());
-                    BigDecimal amount = consumption.multiply(activeTariff.getPricePerUnit()).setScale(2, RoundingMode.HALF_UP);
+                    BigDecimal consumption = simulateConsumption(serviceType, account.getResidentialUnit());
+                    BigDecimal amount = consumption.multiply(activeTariff.getPrice()).setScale(2, RoundingMode.HALF_UP);
 
-                    InvoiceDetail detail = new InvoiceDetail();
-                    detail.setInvoice(invoice);
-                    detail.setService(service);
-                    detail.setConsumption(consumption);
-                    detail.setAmount(amount);
-                    details.add(detail);
+                    InvoiceLine line = new InvoiceLine();
+                    line.setInvoice(invoice);
+                    line.setServiceType(serviceType);
+                    line.setTariff(activeTariff);
+                    line.setConsumption(consumption);
+                    line.setAmount(amount);
+                    lines.add(line);
 
                     totalAmount = totalAmount.add(amount);
                 }
             }
-            invoice.setDetails(details);
+            invoice.setInvoiceLines(lines);
             invoice.setTotalAmount(totalAmount);
             invoiceRepository.save(invoice);
         }
     }
 
-    private BigDecimal simulateConsumption(ed.jkhapp.model.Service service, ResidentialUnit unit) {
+    private BigDecimal simulateConsumption(ServiceType serviceType, ResidentialUnit unit) {
+        // Логика симуляции потребления. В будущем здесь будут данные со счетчиков.
+        // Заглушка для примера
         Random random = new Random();
-        // Простая логика симуляции
-        if (service.getUnitOfMeasurement().equalsIgnoreCase("кв.м.")) {
-            //return unit.getArea(); // Потребление по площади
-        } else if (service.getUnitOfMeasurement().equalsIgnoreCase("куб.м.")) {
-            return BigDecimal.valueOf(5 + random.nextInt(10)); // Случайное потребление воды/газа
-        } else if (service.getUnitOfMeasurement().equalsIgnoreCase("кВт·ч")) {
-            return BigDecimal.valueOf(100 + random.nextInt(150)); // Случайное потребление электричества
+        if ("кв. м".equalsIgnoreCase(serviceType.getName())) { // Пример, если услуга зависит от площади
+            return BigDecimal.valueOf(unit.getArea());
+        } else if ("куб. м".equalsIgnoreCase(serviceType.getName())) { // Вода
+            return BigDecimal.valueOf(5 + random.nextInt(10));
         }
-        return BigDecimal.ONE; // Для услуг без единицы измерения (например, "обслуживание")
+        return BigDecimal.ONE;
     }
 
-    private InvoiceDto mapToDto(Invoice invoice) {
-        InvoiceDto dto = new InvoiceDto();
-        dto.setId(invoice.getId());
-        dto.setAccountNumber(invoice.getAccount().getAccountNumber());
-        dto.setPeriodStart(invoice.getPeriodStart());
-        dto.setPeriodEnd(invoice.getPeriodEnd());
-        dto.setTotalAmount(invoice.getTotalAmount());
-        dto.setStatus(invoice.getStatus().name());
-        dto.setCreatedAt(invoice.getCreatedAt());
-        dto.setDetails(invoice.getDetails().stream().map(this::mapDetailToDto).collect(Collectors.toList()));
-        return dto;
-    }
-
-    private InvoiceDetailDto mapDetailToDto(InvoiceDetail detail) {
-        InvoiceDetailDto dto = new InvoiceDetailDto();
-        dto.setServiceName(detail.getService().getName());
-        dto.setConsumption(detail.getConsumption());
-        dto.setUnitOfMeasurement(detail.getService().getUnitOfMeasurement());
-        dto.setAmount(detail.getAmount());
-        return dto;
-    }
+    // Вам нужно будет создать метод mapToDto, когда определитесь со структурой InvoiceDto
 }

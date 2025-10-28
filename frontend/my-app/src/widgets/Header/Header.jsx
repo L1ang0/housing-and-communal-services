@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
-  AppBar, Toolbar, Button, Typography, Box, IconButton, Avatar, Menu, MenuItem, Divider, Tooltip, ListItemIcon, CircularProgress, List, ListItemText, ListItem, Popover, Badge 
+  AppBar, Toolbar, Button, Typography, Box, IconButton, Avatar, Menu, MenuItem, Divider, Tooltip, 
+  ListItemIcon, CircularProgress, List, ListItemText, ListItem, Popover, Badge 
 } from '@mui/material';
 import {
   Home as HomeIcon,
@@ -15,7 +16,8 @@ import {
   Notifications as NotificationsIcon,
   Apartment as ApartmentIcon,
   DomainVerification as DomainVerificationIcon,
-  KeyboardArrowDown as KeyboardArrowDownIcon
+  KeyboardArrowDown as KeyboardArrowDownIcon,
+  Money as MoneyIcon,
 } from '@mui/icons-material';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../shared/hooks/useAuth';
@@ -104,7 +106,7 @@ export function Header() {
           ]
         });
         navItems.push({ name: 'Пользователи', path: '/users', icon: <PeopleAltIcon /> });
-        
+        navItems.push({ name: 'Биллинг', path: 'admin/billing', icon: <MoneyIcon />})
       } else if (isEmployee) {
         // --- Меню для СОТРУДНИКА (который не является админом) ---
         navItems.push({ 

@@ -1,7 +1,7 @@
 package ed.jkhapp.model.enums;
 
 public enum InvoiceStatus {
-    Выставлена,
-    Оплачена,
-    Просрочена
+    UNPAID, // Не оплачен
+    PAID,   // Оплачен
+    OVERDUE // Просрочен
 }
