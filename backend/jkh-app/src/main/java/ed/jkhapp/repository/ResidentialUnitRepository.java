@@ -9,12 +9,7 @@ import java.util.List;
 
 @Repository
 public interface ResidentialUnitRepository extends JpaRepository<ResidentialUnit, Long> {
-    /**
-     * Находит все жилые помещения, принадлежащие конкретному пользователю.
-     * @param ownerId ID пользователя-владельца.
-     * @return Список жилых помещений.
-     */
-    List<ResidentialUnit> findByOwner_Id(Long ownerId);
+
     List<ResidentialUnit> findByOwnerId(Long ownerId);
     List<ResidentialUnit> findByStatus(UnitStatus status);
 }

@@ -1,4 +1,4 @@
-package ed.jkhapp.config; // Укажите ваш пакет для конфигураций
+package ed.jkhapp.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -14,10 +14,8 @@ public class JacksonConfig {
     public ObjectMapper objectMapper(Jackson2ObjectMapperBuilder builder) {
         ObjectMapper objectMapper = builder.createXmlMapper(false).build();
 
-        // Регистрируем модуль для поддержки Java 8 Date/Time API (LocalDateTime и т.д.)
         objectMapper.registerModule(new JavaTimeModule());
 
-        // Говорим Jackson не преобразовывать даты в таймстемпы (числа), а оставлять их как строки
         objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
 
         return objectMapper;

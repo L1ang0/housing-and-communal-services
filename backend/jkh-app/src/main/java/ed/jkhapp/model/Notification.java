@@ -28,7 +28,7 @@ public class Notification {
    private LocalDateTime createdAt = LocalDateTime.now();
 
    @Column(length = 255)
-   private String link; // Поле для хранения URL
+   private String link;
 
    public Notification() {
    }

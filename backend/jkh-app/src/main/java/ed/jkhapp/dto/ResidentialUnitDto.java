@@ -10,6 +10,7 @@ public class ResidentialUnitDto {
     private BigDecimal area;
     private Long ownerId;
     private List<AccountDto> accounts;
+    private int residentsCount;
 
     public ResidentialUnitDto() {
     }
@@ -26,4 +27,6 @@ public class ResidentialUnitDto {
     public void setOwnerId(Long ownerId) { this.ownerId = ownerId; }
     public List<AccountDto> getAccounts() { return accounts; }
     public void setAccounts(List<AccountDto> accounts) { this.accounts = accounts; }
+    public int getResidentsCount() { return residentsCount; }
+
 }

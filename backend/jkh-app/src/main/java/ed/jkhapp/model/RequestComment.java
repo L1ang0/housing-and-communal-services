@@ -2,7 +2,6 @@ package ed.jkhapp.model;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
-import java.util.Objects;
 
 @Entity
 @Table(name = "request_comments")
@@ -27,7 +26,6 @@ public class RequestComment {
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
-    // Конструкторы
     public RequestComment() {
     }
 
@@ -46,7 +44,6 @@ public class RequestComment {
         this.createdAt = createdAt;
     }
 
-    // Геттеры
     public Long getId() {
         return id;
     }
@@ -67,7 +64,6 @@ public class RequestComment {
         return createdAt;
     }
 
-    // Сеттеры
     public void setId(Long id) {
         this.id = id;
     }

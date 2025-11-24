@@ -38,8 +38,6 @@ public class RequestService {
         this.notificationService = ns;
     }
 
-    // --- ОСНОВНЫЕ МЕТОДЫ ДЛЯ ЗАЯВОК ---
-
     @Transactional
     public RequestDto createRequest(CreateRequestDto dto, String username) {
         User creator = userRepository.findByUsername(username).orElseThrow(() -> new ResourceNotFoundException("User not found"));
@@ -63,7 +61,6 @@ public class RequestService {
 
         List<User> staff = userRepository.findByRoles_NameIn(Set.of(ERole.ROLE_EMPLOYEE, ERole.ROLE_ADMIN));
         for (User employee : staff) {
-            // Передаем ссылку в метод создания уведомления
             notificationService.createNotification(employee, "Новая заявка #" + savedRequest.getId(),
                     "Пользователь " + creator.getFullName() + " создал(а) новую заявку...", linkToRequest);
         }
@@ -81,7 +78,6 @@ public class RequestService {
         return requestRepository.findAllByOrderByCreatedAtDesc().stream().map(this::mapToDto).collect(Collectors.toList());
     }
 
-    // --- ДОБАВЬТЕ ЭТОТ ПРИВАТНЫЙ МЕТОД-ПЕРЕВОДЧИК ---
     private String translateStatus(RequestStatus status) {
         switch (status) {
             case OPEN: return "Открыта";
@@ -106,7 +102,6 @@ public class RequestService {
         request.setStatus(newStatus);
         Request savedRequest = requestRepository.save(request);
 
-        // Уведомляем автора заявки об изменении статуса
         notificationService.createNotification(request.getUser(), "Статус вашей заявки #" + requestId + " изменен",
                 "Сотрудник " + employee.getFullName() + " изменил статус на: '" + translateStatus(newStatus) + "'");
 
@@ -135,8 +130,6 @@ public class RequestService {
         requestRepository.deleteById(requestId);
     }
 
-    // --- МЕТОДЫ ДЛЯ ПРОВЕРКИ ПРАВ В @PreAuthorize ---
-
     public boolean isRequestOwner(Authentication authentication, Long requestId) {
         UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
         Request request = requestRepository.findById(requestId).orElse(null);
@@ -155,7 +148,6 @@ public class RequestService {
         return (isOwner && request.getStatus() == RequestStatus.OPEN) || isEmployee;
     }
 
-    // --- МЕТОДЫ ДЛЯ КОММЕНТАРИЕВ ---
     @Transactional
     public CommentDto addComment(Long requestId, String text, String username) {
         Request request = requestRepository.findById(requestId).orElseThrow(() -> new ResourceNotFoundException("Заявка не найдена"));
@@ -177,17 +169,15 @@ public class RequestService {
 
         String linkToRequest = "/requests#request-" + requestId;
 
-        // Отправляем уведомления о новом комментарии
-        if (isOwner) { // Если пишет жилец, уведомляем персонал
+        if (isOwner) {
             List<User> staffToNotify = userRepository.findByRoles_NameIn(Set.of(ERole.ROLE_EMPLOYEE, ERole.ROLE_ADMIN));
             for (User employee : staffToNotify) {
-                // Не отправляем уведомление самому себе, если админ/сотрудник комментирует свою же заявку
                 if (!employee.getId().equals(author.getId())) {
                     notificationService.createNotification(employee, "Новый комментарий в заявке #" + requestId,
                             "Жилец " + author.getFullName() + " оставил комментарий.", linkToRequest);
                 }
             }
-        } else { // Если пишет сотрудник/админ, уведомляем автора заявки
+        } else {
             User requestCreator = request.getUser();
             if (!requestCreator.getId().equals(author.getId())) {
                 notificationService.createNotification(requestCreator, "Новый комментарий в вашей заявке #" + requestId,
@@ -197,10 +187,6 @@ public class RequestService {
 
         return mapCommentToDto(savedComment);
     }
-
-
-
-    // --- МЕТОДЫ-МАППЕРЫ ---
 
     private RequestDto mapToDto(Request request) {
         Hibernate.initialize(request.getComments());

@@ -30,7 +30,7 @@ public class FileStorageService {
             if (file.isEmpty()) {
                 throw new RuntimeException("Failed to store empty file.");
             }
-            // Генерируем уникальное имя файла, чтобы избежать конфликтов
+
             String extension = file.getOriginalFilename().substring(file.getOriginalFilename().lastIndexOf("."));
             String storedFilename = UUID.randomUUID().toString() + extension;
 

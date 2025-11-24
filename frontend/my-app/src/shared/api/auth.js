@@ -47,12 +47,16 @@ axios.interceptors.request.use(config => {
   return Promise.reject(error);
 });
 
+// Функция запроса на сброс пароля
 export const requestPasswordReset = async (email) => {
-  const response = await axios.post('/api/auth/forgot-password', { email });
+  // Используем полный URL, чтобы запрос ушел на порт 8080
+  const response = await axios.post(`${API_URL}/forgot-password`, { email });
   return response.data;
 };
 
+// Функция сброса пароля
 export const resetPassword = async (token, newPassword) => {
-  const response = await axios.post('/api/auth/reset-password', { token, newPassword });
+  // Используем полный URL, чтобы запрос ушел на порт 8080
+  const response = await axios.post(`${API_URL}/reset-password`, { token, newPassword });
   return response.data;
 };

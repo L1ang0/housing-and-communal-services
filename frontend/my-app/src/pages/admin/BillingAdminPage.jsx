@@ -15,7 +15,7 @@ import {
 } from '@mui/icons-material';
 import { 
     getAllServiceTypes, createServiceType, getTariffsByServiceId, createTariff, 
-    updateServiceType, deleteServiceType, updateTariff, deleteTariff 
+    updateServiceType, deleteServiceType, updateTariff, deleteTariff, generateMonthlyInvoices
 } from '../../shared/api/billing';
 import { keyframes } from '@emotion/react';
 
@@ -656,6 +656,44 @@ const TariffManager = ({ services, onTariffUpdated, onTariffDeleted, showSnackba
     );
 };
 
+// --- КОМПОНЕНТ 2: Вставьте этот новый компонент прямо в файл, перед главным компонентом `BillingAdminPage` ---
+const InvoiceGenerator = ({ showSnackbar }) => {
+    const [loading, setLoading] = useState(false);
+
+    const handleGenerate = async () => {
+        setLoading(true);
+        try {
+            const response = await generateMonthlyInvoices();
+            showSnackbar(response.data.message || 'Квитанции успешно сгенерированы!', 'success');
+        } catch (err) {
+            showSnackbar('Произошла ошибка при генерации квитанций.', 'error');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <Paper elevation={3} sx={{ p: 3, borderRadius: 3, mt: 4 }}>
+            <Typography variant="h6" gutterBottom>Генерация счетов</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                Нажмите кнопку, чтобы запустить процесс создания квитанций за предыдущий месяц для всех лицевых счетов в системе. Этот процесс может занять некоторое время.
+            </Typography>
+            <Box>
+                <Button 
+                    variant="contained" 
+                    color="secondary"
+                    onClick={handleGenerate}
+                    disabled={loading}
+                    sx={{ minWidth: 280 }}
+                >
+                    {loading ? <CircularProgress size={24} color="inherit" /> : 'Сгенерировать квитанции за месяц'}
+                </Button>
+            </Box>
+        </Paper>
+    );
+};
+
+
 export function BillingAdminPage() {
     const [services, setServices] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -684,7 +722,7 @@ export function BillingAdminPage() {
     const handleAddOrUpdate = async () => {
         try {
             if (modal.type === 'service') {
-                await (modal.data?.id ? updateServiceType(modal.data.id, editData.name) : createServiceType(editData));
+                await (modal.data?.id ? updateServiceType(modal.data.id, editData) : createServiceType(editData));
                 showSnackbar(`Услуга успешно ${modal.data?.id ? 'обновлена' : 'создана'}!`, 'success');
                 fetchServices();
             } else if (modal.type === 'tariff') {
@@ -792,7 +830,7 @@ export function BillingAdminPage() {
                     />
                 </Grid>
             </Grid>
-            
+            <InvoiceGenerator showSnackbar={showSnackbar} />
             <Dialog 
                 open={modal.open} 
                 onClose={handleCloseModal} 
@@ -816,6 +854,7 @@ export function BillingAdminPage() {
                 </DialogTitle>
                 <DialogContent sx={{ p: 3 }}>
                     {modal.type === 'service' && (
+                        <Box sx={{ pt: 1 }}>
                         <TextField 
                             autoFocus 
                             margin="dense" 
@@ -823,12 +862,17 @@ export function BillingAdminPage() {
                             fullWidth 
                             value={editData.name || ''} 
                             onChange={(e) => setEditData({ ...editData, name: e.target.value })}
-                            sx={{
-                                '& .MuiOutlinedInput-root': {
-                                    borderRadius: 2,
-                                }
-                            }}
                         />
+                        <Autocomplete
+                            freeSolo
+                            options={UNIT_SUGGESTIONS}
+                            value={editData.unitOfMeasurement || ''}
+                            onChange={(e, val) => setEditData({ ...editData, unitOfMeasurement: val })}
+                            renderInput={(params) => (
+                                <TextField {...params} margin="dense" label="Ед. изм." fullWidth />
+                            )}
+                        />
+                    </Box>
                     )}
                     {modal.type === 'tariff' && (
                         <Box sx={{ pt: 1 }}>

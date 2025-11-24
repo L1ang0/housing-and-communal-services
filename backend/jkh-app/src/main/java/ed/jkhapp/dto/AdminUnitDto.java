@@ -4,6 +4,6 @@ public record AdminUnitDto(
         String address,
         String apartmentNumber,
         String personalAccount,
-        Double area
-
+        Double area,
+        int residentsCount
 ) {}

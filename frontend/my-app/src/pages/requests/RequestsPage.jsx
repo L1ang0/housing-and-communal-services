@@ -564,6 +564,28 @@ export function RequestsPage() {
             
             {error && <Alert severity="error" sx={{mb: 2}} onClose={() => setError('')}>{error}</Alert>}
 
+            {/* --- НОВЫЙ ИНФОРМАЦИОННЫЙ БЛОК --- */}
+            {canCreate && (
+                <Alert 
+                    severity="info" 
+                    icon={<EditIcon fontSize="inherit" />}
+                    sx={{ 
+                        mb: 3, 
+                        borderRadius: 3,
+                        boxShadow: '0 4px 12px rgba(2, 136, 209, 0.2)',
+                        background: 'linear-gradient(135deg, rgba(2, 136, 209, 0.1) 0%, rgba(2, 175, 239, 0.1) 100%)',
+                        border: '1px solid rgba(2, 136, 209, 0.2)'
+                    }}
+                >
+                    <Typography fontWeight="600" gutterBottom>
+                        Хотите изменить или удалить свой объект недвижимости?
+                    </Typography>
+                    <Typography variant="body2">
+                        Для внесения изменений в данные вашего объекта (например, смена владельца, обновление площади) или для его удаления из системы, пожалуйста, <strong>создайте новую заявку</strong>. В теме заявки укажите "Редактирование объекта" или "Удаление объекта", а в описании подробно изложите необходимые изменения.
+                    </Typography>
+                </Alert>
+            )}
+
             {canViewAll && canCreate && (
                 <Tabs value={view} onChange={(e, newValue) => setView(newValue)} sx={{mb: 2}}>
                     <Tab label="Мои заявки" value="my" />

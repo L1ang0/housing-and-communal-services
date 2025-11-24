@@ -104,188 +104,119 @@ const UserAvatar = ({ user, size = 32 }) => {
     );
 };
 
-// Модальное окно для создания/редактирования объекта
-const UnitEditorModal = ({ open, onClose, users, unit, onSave }) => {
-  const [values, setValues] = useState({ address: '', apartmentNumber: '', personalAccount: '', area: '' });
-  const [selectedUserId, setSelectedUserId] = useState('');
-  const [error, setError] = useState('');
-  const [hoveredField, setHoveredField] = useState('');
-  const isEditing = !!unit;
-
-  useEffect(() => {
-    if (open) {
-        if (isEditing && unit) {
-            setValues({ 
-                address: unit.address || '', 
-                apartmentNumber: unit.apartmentNumber || '', 
-                personalAccount: unit.personalAccount || '', 
-                area: unit.area || '' 
-            });
-            setSelectedUserId(unit.owner?.id || '');
-        } else {
-            setValues({ address: '', apartmentNumber: '', personalAccount: '', area: '' });
-            setSelectedUserId('');
-        }
-        setError('');
-    }
-  }, [unit, open]);
-
-  const handleSave = async () => {
-    if (!values.address || !values.personalAccount || !values.area || (!isEditing && !selectedUserId)) {
-      setError('Поля "Адрес", "Лицевой счет", "Площадь" и "Пользователь" (при создании) обязательны.');
-      return;
-    }
+const StyledTextField = ({ name, label, type, required, value, onChange, ...props }) => {
+    const [hovered, setHovered] = useState(false); // Внутреннее состояние для hover-эффекта
     
-    try {
-      const dataToSend = { ...values, area: parseFloat(values.area) || 0 };
-      if (isEditing) {
-        await adminUpdateUnit(unit.id, dataToSend);
-      } else {
-        await adminCreateUnit(selectedUserId, dataToSend);
-      }
-      onSave();
-      onClose();
-    } catch (err) {
-      setError(err.response?.data?.message || 'Ошибка при сохранении объекта.');
-    }
-  };
-
-  const handleChange = (e) => {
-    setValues({...values, [e.target.name]: e.target.value});
-  };
-
-  const StyledTextField = ({ name, label, type, required, ...props }) => (
-    <TextField
-        required={required}
-        fullWidth
-        name={name}
-        label={label}
-        type={type}
-        value={values[name]}
-        onChange={handleChange}
-        onMouseEnter={() => setHoveredField(name)}
-        onMouseLeave={() => setHoveredField('')}
-        sx={{
-            '& .MuiOutlinedInput-root': {
-                borderRadius: 3,
-                transition: 'all 0.3s ease',
-                '&:hover fieldset': {
-                    borderColor: '#1976d2',
-                    boxShadow: '0 0 0 2px rgba(25, 118, 210, 0.1)',
-                },
-                '&.Mui-focused fieldset': {
-                    borderColor: '#1976d2',
-                    boxShadow: '0 0 0 3px rgba(25, 118, 210, 0.15)',
-                },
-            },
-            '& .MuiInputLabel-root.Mui-focused': {
-                color: '#1976d2',
-                fontWeight: 600,
-            }
-        }}
-        {...props}
-    />
-  );
-
-  return (
-    <Dialog 
-        open={open} 
-        onClose={onClose} 
-        fullWidth 
-        maxWidth="sm"
-        PaperProps={{
-            sx: {
-                borderRadius: 4,
-                background: 'linear-gradient(135deg, rgba(255,255,255,0.95) 0%, rgba(248,250,252,0.98) 100%)',
-                backdropFilter: 'blur(10px)',
-            }
-        }}
-    >
-      <DialogTitle sx={{ 
-          background: 'linear-gradient(135deg, #1976d2, #2196f3)',
-          color: 'white',
-          borderRadius: '16px 16px 0 0'
-      }}>
-          {isEditing ? '✏️ Редактировать объект' : '🏠 Добавить новый объект'}
-      </DialogTitle>
-      <DialogContent sx={{ p: 3 }}>
-        {error && (
-            <Zoom in>
-                <Alert severity="error" sx={{ mb: 2, borderRadius: 3 }}>
-                    {error}
-                </Alert>
-            </Zoom>
-        )}
-        <Grid container spacing={2} sx={{ mt: 1 }}>
-          {!isEditing && (
-            <Grid item xs={12}>
-              <TextField 
-                select 
-                required 
-                fullWidth 
-                label="Выберите пользователя" 
-                value={selectedUserId} 
-                onChange={(e) => setSelectedUserId(e.target.value)}
-                sx={{
-                    '& .MuiOutlinedInput-root': {
-                        borderRadius: 3,
-                    }
-                }}
-              >
-                {users.map(user => (
-                    <MenuItem key={user.id} value={user.id}>
-                        <UserAvatar user={user} size={28} />
-                    </MenuItem>
-                ))}
-              </TextField>
-            </Grid>
-          )}
-          <Grid item xs={12}>
-            <StyledTextField required name="address" label="Адрес" />
-          </Grid>
-          <Grid item xs={12}>
-            <StyledTextField name="apartmentNumber" label="Номер квартиры (если есть)" />
-          </Grid>
-          <Grid item xs={12}>
-            <StyledTextField required name="personalAccount" label="Лицевой счет" />
-          </Grid>
-          <Grid item xs={12}>
-            <StyledTextField required name="area" label="Площадь, м²" type="number" />
-          </Grid>
-        </Grid>
-      </DialogContent>
-      <DialogActions sx={{ p: 3, gap: 1 }}>
-        <Button 
-            onClick={onClose}
+    return (
+        <TextField
+            required={required}
+            fullWidth
+            name={name}
+            label={label}
+            type={type}
+            value={value} // Получаем значение из пропсов
+            onChange={onChange} // Получаем обработчик из пропсов
+            onMouseEnter={() => setHovered(true)}
+            onMouseLeave={() => setHovered(false)}
             sx={{
-                borderRadius: 3,
-                px: 3,
-                fontWeight: 600,
+                '& .MuiOutlinedInput-root': {
+                    borderRadius: 3,
+                    transition: 'all 0.3s ease',
+                    '&:hover fieldset': { borderColor: '#1976d2', boxShadow: '0 0 0 2px rgba(25, 118, 210, 0.1)' },
+                    '&.Mui-focused fieldset': { borderColor: '#1976d2', boxShadow: '0 0 0 3px rgba(25, 118, 210, 0.15)' },
+                },
+                '& .MuiInputLabel-root.Mui-focused': { color: '#1976d2', fontWeight: 600 }
             }}
-        >
-            Отмена
-        </Button>
-        <Button 
-            onClick={handleSave} 
-            variant="contained"
-            sx={{
-                borderRadius: 3,
-                px: 3,
-                fontWeight: 600,
-                background: 'linear-gradient(135deg, #1976d2, #2196f3)',
-                boxShadow: '0 4px 15px rgba(25, 118, 210, 0.3)',
-                transition: 'all 0.3s ease',
-                '&:hover': {
-                    boxShadow: '0 6px 20px rgba(25, 118, 210, 0.4)',
-                    transform: 'translateY(-1px)'
-                }
+            InputProps={{
+                // ... (startAdornment, если он вам нужен, добавляется здесь)
             }}
-        >
-            {isEditing ? '💾 Сохранить' : '➕ Добавить'}
-        </Button>
-      </DialogActions>
-    </Dialog>
-  );
+            {...props}
+        />
+    );
+};
+
+// --- ШАГ 2: ОБНОВЛЕННОЕ МОДАЛЬНОЕ ОКНО ---
+const UnitEditorModal = ({ open, onClose, users, unit, onSave }) => {
+    const [values, setValues] = useState({ address: '', apartmentNumber: '', personalAccount: '', area: '', residentsCount: '1' });
+    const [selectedUserId, setSelectedUserId] = useState('');
+    const [error, setError] = useState('');
+    const isEditing = !!unit;
+
+    useEffect(() => {
+        if (open) {
+            if (isEditing && unit) {
+                setValues({
+                    address: unit.address || '',
+                    apartmentNumber: unit.apartmentNumber || '',
+                    personalAccount: unit.personalAccount || '',
+                    area: unit.area || '',
+                    residentsCount: unit.residentsCount || '1'
+                });
+                setSelectedUserId(unit.owner?.id || '');
+            } else {
+                // Сбрасываем значения при открытии для создания нового объекта
+                setValues({ address: '', apartmentNumber: '', personalAccount: '', area: '', residentsCount: '1' });
+                setSelectedUserId('');
+            }
+            setError('');
+        }
+    }, [unit, open]);
+
+    const handleSave = async () => {
+        if (!values.address || !values.personalAccount || !values.area || (!isEditing && !selectedUserId)) {
+            setError('Поля "Адрес", "Лицевой счет", "Площадь" и "Пользователь" (при создании) обязательны.');
+            return;
+        }
+        
+        try {
+            const dataToSend = { ...values, area: parseFloat(values.area) || 0, residentsCount: parseInt(values.residentsCount, 10) || 1 };
+            if (isEditing) {
+                await adminUpdateUnit(unit.id, dataToSend);
+            } else {
+                await adminCreateUnit(selectedUserId, dataToSend);
+            }
+            onSave(); // Вызываем fetchData() в родительском компоненте
+            onClose(); // Закрываем модальное окно
+        } catch (err) {
+            setError(err.response?.data?.message || 'Ошибка при сохранении объекта.');
+        }
+    };
+
+    const handleChange = (e) => {
+        setValues({ ...values, [e.target.name]: e.target.value });
+    };
+
+    return (
+        <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" PaperProps={{ sx: { borderRadius: 4, background: 'linear-gradient(135deg, rgba(255,255,255,0.95) 0%, rgba(248,250,252,0.98) 100%)', backdropFilter: 'blur(10px)' } }}>
+            <DialogTitle sx={{ background: 'linear-gradient(135deg, #1976d2, #2196f3)', color: 'white', borderRadius: '16px 16px 0 0' }}>
+                {isEditing ? '✏️ Редактировать объект' : '🏠 Добавить новый объект'}
+            </DialogTitle>
+            <DialogContent sx={{ p: 3 }}>
+                {error && <Zoom in><Alert severity="error" sx={{ mb: 2, borderRadius: 3 }}>{error}</Alert></Zoom>}
+                <Grid container spacing={2} sx={{ mt: 1 }}>
+                    {!isEditing && (
+                        <Grid item xs={12}>
+                            <TextField select required fullWidth label="Выберите пользователя" value={selectedUserId} onChange={(e) => setSelectedUserId(e.target.value)} sx={{ '& .MuiOutlinedInput-root': { borderRadius: 3 } }}>
+                                {users.map(user => (<MenuItem key={user.id} value={user.id}><UserAvatar user={user} size={28} /></MenuItem>))}
+                            </TextField>
+                        </Grid>
+                    )}
+                    {/* --- ИСПОЛЬЗУЕМ ВЫНЕСЕННЫЙ КОМПОНЕНТ --- */}
+                    <Grid item xs={12}><StyledTextField required name="address" label="Адрес" value={values.address} onChange={handleChange} /></Grid>
+                    <Grid item xs={12}><StyledTextField name="apartmentNumber" label="Номер квартиры (если есть)" value={values.apartmentNumber} onChange={handleChange} /></Grid>
+                    <Grid item xs={12}><StyledTextField required name="personalAccount" label="Лицевой счет" value={values.personalAccount} onChange={handleChange} /></Grid>
+                    <Grid item xs={12}><StyledTextField required name="area" label="Площадь, м²" type="number" value={values.area} onChange={handleChange} /></Grid>
+                    <Grid item xs={12}><StyledTextField required name="residentsCount" label="Кол-во проживающих" type="number" value={values.residentsCount} onChange={handleChange} InputProps={{ inputProps: { min: 1 } }}/></Grid>
+                </Grid>
+            </DialogContent>
+            <DialogActions sx={{ p: 3, gap: 1 }}>
+                <Button onClick={onClose} sx={{ borderRadius: 3, px: 3, fontWeight: 600 }}>Отмена</Button>
+                <Button onClick={handleSave} variant="contained" sx={{ borderRadius: 3, px: 3, fontWeight: 600, background: 'linear-gradient(135deg, #1976d2, #2196f3)', boxShadow: '0 4px 15px rgba(25, 118, 210, 0.3)', transition: 'all 0.3s ease', '&:hover': { boxShadow: '0 6px 20px rgba(25, 118, 210, 0.4)', transform: 'translateY(-1px)' } }}>
+                    {isEditing ? '💾 Сохранить' : '➕ Добавить'}
+                </Button>
+            </DialogActions>
+        </Dialog>
+    );
 };
 
 
@@ -764,17 +695,24 @@ export function AllUnitsPage() {
                                                             <Typography><strong>Площадь:</strong> {unit.area || 'Не указана'} м²</Typography>
                                                         </Box>
                                                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                                            <VpnKeyIcon sx={{ fontSize: 20, color: 'text.secondary' }} />
-                                                            <Typography><strong>Код подтверждения:</strong> {unit.confirmationCode || 'Не указан'}</Typography>
+                                                            <PersonIcon sx={{ fontSize: 20, color: 'text.secondary' }} />
+                                                            <Typography><strong>Количество жильцов:</strong> {unit.residentsCount || 'Не указано'}</Typography>
                                                         </Box>
                                                     </Grid>
                                                     <Grid item xs={12} md={6}>
-                                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2.5 }}>
                                                             <CalendarTodayIcon sx={{ fontSize: 20, color: 'text.secondary' }} />
                                                             <Typography variant="body2" color="text.secondary">
                                                                 <strong>Создано:</strong> {unit.createdAt ? new Date(unit.createdAt).toLocaleString('ru-RU') : 'Дата не указана'}
                                                             </Typography>
                                                         </Box>
+                                                        
+                                                        {unit.status === 'PENDING' && (
+                                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                                                <VpnKeyIcon sx={{ fontSize: 20, color: 'text.secondary' }} />
+                                                                <Typography><strong>Код подтверждения:</strong> {unit.confirmationCode || 'Не указан'}</Typography>
+                                                            </Box>
+                                                        )}
                                                         {unit.updatedAt && unit.updatedAt !== unit.createdAt && (
                                                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
                                                                 <CalendarTodayIcon sx={{ fontSize: 20, color: 'text.secondary' }} />

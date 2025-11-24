@@ -15,8 +15,8 @@ export const getAllServiceTypes = () => {
 };
 
 
-export const updateServiceType = (id, name) => {
-    return axios.put(`${API_URL}/services/${id}`, { id, name });
+export const updateServiceType = (id, serviceData) => {
+    return axios.put(`${API_URL}/services/${id}`, serviceData);
 };
 
 export const deleteServiceType = (id) => {
@@ -28,8 +28,8 @@ export const deleteServiceType = (id) => {
  * @param {string} name - Название новой услуги
  * @returns {Promise<AxiosResponse<any>>}
  */
-export const createServiceType = (name) => {
-    return axios.post(`${API_URL}/services`, { name });
+ export const createServiceType = (serviceData) => { // 1. Переименовываем аргумент в data
+    return axios.post(`${API_URL}/services`, serviceData); // 2. Просто передаем этот объект дальше
 };
 
 
@@ -63,4 +63,12 @@ export const updateTariff = (id, tariffData) => {
 
 export const deleteTariff = (id) => {
     return axios.delete(`${API_URL}/tariffs/${id}`);
+};
+
+/**
+ * Запускает на бэкенде процесс генерации ежемесячных счетов
+ * @returns {Promise<AxiosResponse<any>>}
+ */
+ export const generateMonthlyInvoices = () => {
+    return axios.post(`/api/billing/invoices/generate-monthly`);
 };

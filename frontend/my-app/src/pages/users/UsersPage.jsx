@@ -165,8 +165,8 @@ export function UsersPage() {
     { id: 'fullName', label: 'Имя', minWidth: 170, sortable: true },
     { id: 'email', label: 'Email', minWidth: 200, sortable: true },
     { id: 'phone', label: 'Телефон', minWidth: 150, sortable: true },
-    { id: 'roles', label: 'Роли', minWidth: 250, sortable: false },
-    { id: 'status', label: 'Статус', minWidth: 120, sortable: false },
+    { id: 'roles', label: 'Роли', minWidth: 200, sortable: false },
+    { id: 'status', label: 'Статус', minWidth: 100, sortable: false },
     { id: 'actions', label: 'Действия', minWidth: 100, align: 'right', sortable: false }
   ];
 

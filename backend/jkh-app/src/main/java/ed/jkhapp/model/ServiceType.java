@@ -14,7 +14,8 @@ public class ServiceType {
     @Column(nullable = false, unique = true)
     private String name;
 
-    // Конструкторы, Геттеры, Сеттеры, equals и hashCode
+    @Column(nullable = false)
+    private String unitOfMeasurement; // например, "куб. м", "кв. м", "кВт·ч"
 
     public ServiceType() {}
 
@@ -22,6 +23,9 @@ public class ServiceType {
     public void setId(Long id) { this.id = id; }
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
+    public String getUnitOfMeasurement() { return unitOfMeasurement; }
+    public void setUnitOfMeasurement(String unitOfMeasurement) { this.unitOfMeasurement = unitOfMeasurement; }
+
 
     @Override
     public boolean equals(Object o) {

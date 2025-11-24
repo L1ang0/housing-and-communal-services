@@ -150,7 +150,7 @@ export function ServicesPage() {
                 variant="contained"
                 size="large"
                 startIcon={<CreditCardIcon />}
-                onClick={() => navigate('/invoices')} // Ведет на страницу счетов
+                onClick={() => navigate('/my-invoices')} // Ведет на страницу счетов
                 sx={{
                   backgroundColor: 'white', color: '#43a047', fontWeight: 'bold',
                   borderRadius: '50px', px: 4, py: 1.5,

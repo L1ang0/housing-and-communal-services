@@ -10,6 +10,8 @@ public record InvoiceDto(
         String accountNumber,
         LocalDate period,
         BigDecimal totalAmount,
+        BigDecimal penalty,
+        BigDecimal totalAmountWithPenalty,
         String status,
         LocalDateTime createdAt,
         List<InvoiceDetailDto> details

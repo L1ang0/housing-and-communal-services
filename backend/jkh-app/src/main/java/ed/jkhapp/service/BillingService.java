@@ -25,8 +25,6 @@ public class BillingService {
         this.tariffRepository = tariffRepository;
     }
 
-    // --- Методы для Услуг (ServiceType) ---
-
     @Transactional(readOnly = true)
     public List<ServiceTypeDto> getAllServiceTypes() {
         return serviceTypeRepository.findAll().stream()
@@ -38,20 +36,19 @@ public class BillingService {
     public ServiceTypeDto createServiceType(ServiceTypeDto dto) {
         ServiceType serviceType = new ServiceType();
         serviceType.setName(dto.name());
-        // Добавьте другие поля при необходимости
+        serviceType.setUnitOfMeasurement(dto.unitOfMeasurement());
         return mapToServiceTypeDto(serviceTypeRepository.save(serviceType));
     }
 
-    // --- НОВЫЙ МЕТОД: Обновление услуги ---
     @Transactional
     public ServiceTypeDto updateServiceType(Long id, ServiceTypeDto dto) {
         ServiceType serviceType = serviceTypeRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Услуга с ID " + id + " не найдена"));
         serviceType.setName(dto.name());
+        serviceType.setUnitOfMeasurement(dto.unitOfMeasurement());
         return mapToServiceTypeDto(serviceTypeRepository.save(serviceType));
     }
 
-    // --- НОВЫЙ МЕТОД: Удаление услуги ---
     @Transactional
     public void deleteServiceType(Long id) {
         if (tariffRepository.existsByServiceTypeId(id)) {
@@ -59,9 +56,6 @@ public class BillingService {
         }
         serviceTypeRepository.deleteById(id);
     }
-
-
-    // --- Методы для Тарифов (Tariff) ---
 
     @Transactional(readOnly = true)
     public List<TariffDto> getTariffsForService(Long serviceTypeId) {
@@ -100,7 +94,6 @@ public class BillingService {
         return mapToTariffDto(tariffRepository.save(tariff));
     }
 
-    // --- НОВЫЙ МЕТОД: Удаление тарифа ---
     @Transactional
     public void deleteTariff(Long id) {
         if (!tariffRepository.existsById(id)) {
@@ -109,10 +102,8 @@ public class BillingService {
         tariffRepository.deleteById(id);
     }
 
-    // --- Приватные методы-мапперы ---
-
     private ServiceTypeDto mapToServiceTypeDto(ServiceType serviceType) {
-        return new ServiceTypeDto(serviceType.getId(), serviceType.getName());
+        return new ServiceTypeDto(serviceType.getId(), serviceType.getName(), serviceType.getUnitOfMeasurement());
     }
 
     private TariffDto mapToTariffDto(Tariff tariff) {

@@ -14,7 +14,7 @@ public class BlogPost {
     private String title;
 
     @Lob
-    private String excerpt; // Краткое содержание
+    private String excerpt;
 
     @Lob
     @Column(columnDefinition = "TEXT", nullable = false)
@@ -28,7 +28,6 @@ public class BlogPost {
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
-    // Геттеры
     public Long getId() {
         return id;
     }
@@ -57,7 +56,6 @@ public class BlogPost {
         return createdAt;
     }
 
-    // Сеттеры
     public void setId(Long id) {
         this.id = id;
     }

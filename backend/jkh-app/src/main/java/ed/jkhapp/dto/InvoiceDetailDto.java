@@ -7,5 +7,6 @@ public record InvoiceDetailDto(
         BigDecimal consumption,
         BigDecimal pricePerUnit,
         String unitOfMeasurement,
+        String calculationNote,
         BigDecimal amount
 ) {}

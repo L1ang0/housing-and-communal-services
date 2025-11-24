@@ -25,6 +25,10 @@ import { AdminUnitRequestsPage } from '../pages/admin/AdminUnitRequestsPage';
 import { AllUnitsPage } from '../pages/admin/AllUnitsPage';
 import { RequestsPage } from '../pages/requests/RequestsPage';
 import { BillingAdminPage } from '../pages/admin/BillingAdminPage';
+import { MyInvoicesPage } from '../pages/invoices/MyInvoicesPage';
+import { MetersPage } from '../pages/meters/MetersPage';
+import { AdminMetersPage } from '../pages/admin/AdminMetersPage';
+import { AllInvoicesPage } from '../pages/admin/AllInvoicesPage';
 
 export const router = createBrowserRouter([
   {
@@ -125,12 +129,24 @@ export const router = createBrowserRouter([
       {
         path: 'admin/billing',
         element: <BillingAdminPage/>
+      },
+      {
+        path: 'my-invoices',
+        element: <MyInvoicesPage/>
+      },
+      {
+        path: 'meters',
+        element: <MetersPage />
+      },
+      {
+        path: 'admin/meters',
+        element: <AdminMetersPage />
+      },
+      {
+        path: 'admin/invoices',
+        element: <AllInvoicesPage />
       }
-      // TODO: В будущем здесь появятся новые маршруты:
-      // - /requests (заявки)
-      // - /invoices (счета и квитанции)
-      // - /notifications (уведомления)
-      // - /admin (панель администратора)
+
     ],
   },
 ]);

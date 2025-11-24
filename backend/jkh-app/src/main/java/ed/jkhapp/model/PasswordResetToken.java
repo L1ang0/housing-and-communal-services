@@ -20,7 +20,6 @@ public class PasswordResetToken {
     @Column(nullable = false)
     private LocalDateTime expiryDate;
 
-    // Геттеры
     public Long getId() {
         return id;
     }
@@ -37,7 +36,6 @@ public class PasswordResetToken {
         return expiryDate;
     }
 
-    // Сеттеры
     public void setId(Long id) {
         this.id = id;
     }

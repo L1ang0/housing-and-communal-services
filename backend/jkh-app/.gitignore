@@ -19,6 +19,12 @@ target/
 *.iml
 *.ipr
 
+application-secret.properties
+.env
+*.env
+secrets.properties
+uploads/
+
 ### NetBeans ###
 /nbproject/private/
 /nbbuild/

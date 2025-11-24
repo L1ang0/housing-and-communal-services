@@ -1,7 +1,8 @@
 package ed.jkhapp.service;
 
 import ed.jkhapp.dto.AdminUnitDto;
-import ed.jkhapp.dto.UnitRequestDto; // Создадим этот DTO
+import ed.jkhapp.dto.UnitRequestDto;
+import ed.jkhapp.dto.UnitDetailsDto;
 import ed.jkhapp.dto.PendingUnitDto;
 import ed.jkhapp.exception.ResourceNotFoundException;
 import ed.jkhapp.model.*;
@@ -10,6 +11,7 @@ import ed.jkhapp.model.enums.UnitStatus;
 import ed.jkhapp.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.UUID;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -19,14 +21,20 @@ public class ResidentialUnitService {
     private final ResidentialUnitRepository unitRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
+    private final PersonalAccountRepository personalAccountRepository;
+    private final RequestRepository requestRepository;
+    private final InvoiceRepository invoiceRepository;
 
-    public ResidentialUnitService(ResidentialUnitRepository u, UserRepository ur, NotificationService ns) {
+    public ResidentialUnitService(ResidentialUnitRepository u, UserRepository ur, NotificationService ns,
+                                  PersonalAccountRepository pa, RequestRepository rr, InvoiceRepository ir) {
         this.unitRepository = u;
         this.userRepository = ur;
         this.notificationService = ns;
+        this.personalAccountRepository = pa;
+        this.requestRepository = rr;
+        this.invoiceRepository = ir;
     }
 
-    // Пользователь подает заявку на добавление объекта
     @Transactional
     public void requestUnitAssignment(UnitRequestDto dto, String username) {
         User user = userRepository.findByUsername(username).orElseThrow(/*...*/);
@@ -37,11 +45,11 @@ public class ResidentialUnitService {
         unit.setPersonalAccount(dto.personalAccount());
         unit.setConfirmationCode(dto.confirmationCode());
         unit.setArea(dto.area());
+        unit.setResidentsCount(dto.residentsCount());
         unit.setOwner(user);
-        unit.setStatus(UnitStatus.PENDING); // Статус "В ожидании"
+        unit.setStatus(UnitStatus.PENDING);
         unitRepository.save(unit);
 
-        // Отправляем уведомление всем админам
         List<User> admins = userRepository.findByRoles_Name(ERole.ROLE_ADMIN);
         for (User admin : admins) {
             notificationService.createNotification(admin, "Новая заявка на объект",
@@ -49,7 +57,6 @@ public class ResidentialUnitService {
         }
     }
 
-    // Админ подтверждает или отклоняет заявку
     @Transactional
     public void reviewUnitRequest(Long unitId, boolean approve) {
         ResidentialUnit unit = unitRepository.findById(unitId).orElseThrow(/*...*/);
@@ -57,6 +64,7 @@ public class ResidentialUnitService {
 
         if (approve) {
             unit.setStatus(UnitStatus.CONFIRMED);
+            createPersonalAccountForUnit(unit);
             notificationService.createNotification(owner, "Объект подтвержден",
                     "Ваш объект " + unit.getAddress() + " был успешно подтвержден администратором.");
         } else {
@@ -67,14 +75,19 @@ public class ResidentialUnitService {
         unitRepository.save(unit);
     }
 
-    // Получение списка своих объектов для пользователя
     public List<ResidentialUnit> getMyUnits(String username) {
-        User user = userRepository.findByUsername(username).orElseThrow(/*...*/);
+        User user = userRepository.findByUsername(username).orElseThrow(() -> new ResourceNotFoundException("User not found"));
         return unitRepository.findByOwnerId(user.getId());
     }
 
-    // ЗАМЕНИТЕ СТАРЫЙ МЕТОД getPendingUnitRequests НА ЭТОТ
-    @Transactional(readOnly = true) // Важно добавить @Transactional, чтобы owner загрузился
+    public List<UnitDetailsDto> getMyUnitsDetails(String username) {
+        User user = userRepository.findByUsername(username).orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        return unitRepository.findByOwnerId(user.getId()).stream()
+                .map(this::mapToDetailsDto)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
     public List<PendingUnitDto> getPendingUnitRequests() {
         return unitRepository.findByStatus(UnitStatus.PENDING).stream()
                 .map(unit -> new PendingUnitDto(
@@ -87,13 +100,14 @@ public class ResidentialUnitService {
                         unit.getOwner().getFullName(),
                         unit.getOwner().getUsername(),
                         unit.getCreatedAt(),
-                        unit.getArea()
+                        unit.getArea(),
+                        unit.getResidentsCount()
                 ))
                 .collect(Collectors.toList());
     }
 
     @Transactional
-    public ResidentialUnit adminCreateUnitForUser(Long userId, AdminUnitDto dto) {
+    public UnitDetailsDto adminCreateUnitForUser(Long userId, AdminUnitDto dto) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
@@ -102,15 +116,18 @@ public class ResidentialUnitService {
         unit.setApartmentNumber(dto.apartmentNumber());
         unit.setPersonalAccount(dto.personalAccount());
         unit.setArea(dto.area());
+        unit.setResidentsCount(dto.residentsCount());
         unit.setOwner(user);
-        unit.setStatus(UnitStatus.CONFIRMED); // Админ создает сразу подтвержденный объект
-        unit.setConfirmationCode("ADMIN_CREATED"); // Ставим заглушку
+        unit.setStatus(UnitStatus.CONFIRMED);
+        unit.setConfirmationCode(null);
 
-        return unitRepository.save(unit);
+        ResidentialUnit savedUnit = unitRepository.save(unit);
+        createPersonalAccountForUnit(savedUnit);
+        return mapToDetailsDto(savedUnit);
     }
 
     @Transactional
-    public ResidentialUnit adminUpdateUnit(Long unitId, AdminUnitDto dto) {
+    public UnitDetailsDto adminUpdateUnit(Long unitId, AdminUnitDto dto) {
         ResidentialUnit unit = unitRepository.findById(unitId)
                 .orElseThrow(() -> new ResourceNotFoundException("Unit not found"));
 
@@ -118,16 +135,65 @@ public class ResidentialUnitService {
         unit.setApartmentNumber(dto.apartmentNumber());
         unit.setPersonalAccount(dto.personalAccount());
         unit.setArea(dto.area());
+        unit.setResidentsCount(dto.residentsCount());
 
-        return unitRepository.save(unit);
+        return mapToDetailsDto(unitRepository.save(unit));
     }
 
     @Transactional
     public void adminDeleteUnit(Long unitId) {
-        if (!unitRepository.existsById(unitId)) {
-            throw new ResourceNotFoundException("Unit not found");
+        ResidentialUnit unit = unitRepository.findById(unitId)
+                .orElseThrow(() -> new ResourceNotFoundException("Объект с ID " + unitId + " не найден"));
+
+        List<Request> requests = requestRepository.findByResidentialUnitId(unitId);
+        requestRepository.deleteAll(requests);
+
+        personalAccountRepository.findByResidentialUnitId(unitId).ifPresent(account -> {
+            List<Invoice> invoices = invoiceRepository.findByPersonalAccountIdOrderByPeriodDesc(account.getId());
+            invoiceRepository.deleteAll(invoices);
+
+            personalAccountRepository.delete(account);
+        });
+
+        unitRepository.delete(unit);
+    }
+
+    private void createPersonalAccountForUnit(ResidentialUnit unit) {
+        if (personalAccountRepository.findByResidentialUnitId(unit.getId()).isPresent()) {
+            return;
         }
-        // Здесь в будущем можно добавить проверку, что на объект не ссылаются счета/заявки
-        unitRepository.deleteById(unitId);
+
+        PersonalAccount account = new PersonalAccount();
+        account.setResidentialUnit(unit);
+        account.setOwner(unit.getOwner());
+
+        String accountNumber = unit.getPersonalAccount();
+        if (accountNumber == null || accountNumber.isBlank()) {
+            accountNumber = "ACC-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        }
+        account.setAccountNumber(accountNumber);
+
+        personalAccountRepository.save(account);
+    }
+
+    @Transactional(readOnly = true)
+    public List<UnitDetailsDto> adminGetAllUnits() {
+        return unitRepository.findAll().stream()
+                .map(this::mapToDetailsDto)
+                .collect(Collectors.toList());
+    }
+
+    public UnitDetailsDto mapToDetailsDto(ResidentialUnit unit) {
+        return new UnitDetailsDto(
+                unit.getId(),
+                unit.getAddress(),
+                unit.getApartmentNumber(),
+                unit.getPersonalAccount(),
+                unit.getArea(),
+                unit.getResidentsCount(),
+                unit.getStatus().name(),
+                unit.getCreatedAt(),
+                unit.getOwner().getId()
+        );
     }
 }

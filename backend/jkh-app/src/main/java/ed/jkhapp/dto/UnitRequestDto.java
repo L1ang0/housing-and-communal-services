@@ -5,5 +5,6 @@ public record UnitRequestDto(
         String apartmentNumber,
         String personalAccount,
         String confirmationCode,
-        Double area
+        Double area,
+        int residentsCount
 ) {}

@@ -18,7 +18,7 @@ public class AiService {
     private static final Logger logger = LoggerFactory.getLogger(AiService.class);
 
     private final RestTemplate restTemplate = new RestTemplate();
-    private final ObjectMapper objectMapper = new ObjectMapper(); // Для работы с JSON
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Value("${gemini.api.url}")
     private String apiUrl;
@@ -26,7 +26,6 @@ public class AiService {
     private String apiKey;
 
     public String getCompletion(String userQuestion) {
-        // --- 1. ВАША БАЗА ЗНАНИЙ ---
         String knowledgeBase = """
             - Категория 'Показания счётчиков':
               - Вопрос: Как передавать показания? Ответ: Показания необходимо передавать с 15 по 25 число каждого месяца через раздел "Передача показаний".
@@ -35,9 +34,8 @@ public class AiService {
               - Вопрос: Где найти квитанцию? Ответ: Все квитанции находятся в разделе "Счета". Там же можно оплатить онлайн.
             - Категория 'Заявки':
               - Вопрос: Как вызвать сантехника? Ответ: Создайте обращение в разделе "Заявки", опишите проблему и укажите удобное время.
-            """; // <-- Добавьте сюда больше ваших FAQ
+            """;
 
-        // --- 2. СИСТЕМНАЯ ИНСТРУКЦИЯ (ПРОМПТ) ---
         String systemPrompt = """
             Ты — умный и вежливый помощник в системе ЖКХ "HomeHub".
             Отвечай на вопросы пользователей, основываясь ИСКЛЮЧИТЕЛЬНО на информации из предоставленного ниже текста.
@@ -70,7 +68,6 @@ public class AiService {
         logger.info("--- AI SERVICE: Отправка СИНХРОННОГО запроса на URL: {}", apiUrl);
 
         try {
-            // ОТПРАВЛЯЕМ ЗАПРОС И СРАЗУ ПОЛУЧАЕМ ОТВЕТ
             Map<String, Object> response = restTemplate.postForObject(fullUrl, entity, Map.class);
             logger.info("--- AI SERVICE: Получен успешный ответ от Google API.");
             return extractTextFromResponse(response);
@@ -81,7 +78,6 @@ public class AiService {
     }
 
     private String extractTextFromResponse(Map<String, Object> response) {
-        // Этот метод остается без изменений
         try {
             List<Map<String, Object>> candidates = (List<Map<String, Object>>) response.get("candidates");
             Map<String, Object> content = (Map<String, Object>) candidates.get(0).get("content");

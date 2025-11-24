@@ -17,10 +17,8 @@ public class NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final UserRepository userRepository;
-    // --- ИЗМЕНЕНИЕ: ВНЕДРЯЕМ НАШ МАППЕР ---
     private final NotificationMapper notificationMapper;
 
-    // Обновляем конструктор
     public NotificationService(NotificationRepository notificationRepository,
                                UserRepository userRepository,
                                NotificationMapper notificationMapper) {
@@ -36,30 +34,16 @@ public class NotificationService {
 
         List<Notification> notifications = notificationRepository.findByUser_IdOrderByCreatedAtDesc(user.getId());
 
-        // Используем наш маппер для преобразования
         return notifications.stream()
                 .map(notificationMapper::toDto)
                 .collect(Collectors.toList());
     }
 
-    // --- НАЧАЛО ИЗМЕНЕНИЙ ---
-
-    /**
-     * Старый метод для создания уведомлений без ссылки.
-     * Теперь он просто вызывает новый метод, передавая null в качестве ссылки.
-     */
     @Transactional
     public void createNotification(User user, String title, String message) {
         createNotification(user, title, message, null);
     }
 
-    /**
-     * НОВЫЙ, основной метод для создания уведомлений, который принимает ссылку.
-     * @param user Кому отправить уведомление.
-     * @param title Заголовок.
-     * @param message Текст.
-     * @param link URL для перехода (может быть null).
-     */
     @Transactional
     public void createNotification(User user, String title, String message, String link) {
         Notification notification = new Notification();
@@ -71,7 +55,19 @@ public class NotificationService {
         notificationRepository.save(notification);
     }
 
-    // --- КОНЕЦ ИЗМЕНЕНИЙ ---
+    @Transactional
+    public void createMassNotification(List<User> users, String title, String message) {
+        for (User user : users) {
+            createNotification(user, title, message);
+        }
+    }
+
+    @Transactional
+    public void createMassNotification(List<User> users, String title, String message, String link) {
+        for (User user : users) {
+            createNotification(user, title, message, link);
+        }
+    }
 
     @Transactional
     public void markAsRead(Long notificationId, Long userId) {
@@ -93,5 +89,5 @@ public class NotificationService {
         }
         notificationRepository.saveAll(unreadNotifications);
     }
-    // Старый метод mapToDto больше не нужен, так как мы используем NotificationMapper.
+
 }

@@ -8,11 +8,7 @@ import java.util.List;
 
 @Repository
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
-    /**
-     * Находит все уведомления для конкретного пользователя, отсортированные по дате (сначала новые).
-     * @param userId ID пользователя.
-     * @return Список уведомлений.
-     */
+
     List<Notification> findByUser_IdOrderByCreatedAtDesc(Long userId); // Этот метод не трогаем
 
 

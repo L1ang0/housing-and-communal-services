@@ -1677,6 +1677,7 @@ const ContactsAndNewsWidget = ({ posts, loading }) => {
                         <Typography 
                             variant="body1" 
                             fontWeight="medium" 
+                            component="div"
                             sx={{ 
                                 fontSize: '1.05rem',
                                 color: itemColor,
@@ -2218,13 +2219,10 @@ export function HomePage() {
         
         {/* ОСНОВНОЙ КОНТЕЙНЕР СТРАНИЦЫ */}
         <Container maxWidth="xl" sx={{ mt: -4, position: 'relative', zIndex: 2, pb: 6 }}>
-            {/* ИСПОЛЬЗУЕМ STACK ДЛЯ ПОСЛЕДОВАТЕЛЬНОГО РАСПОЛОЖЕНИЯ БЛОКОВ */}
             <Stack spacing={5}>
             
-                {/* 1. Блок "Что такое HomeHub?" (теперь под шапкой) */}
                 <AboutHomeHubWidget />
 
-                {/* 2. Блок быстрых действий (растянут на всю ширину) */}
                 <Box sx={{ 
                     position: 'relative',
                     mb: 6 
@@ -2295,21 +2293,21 @@ export function HomePage() {
                                 title="Передать показания" 
                                 subtitle="Счетчики воды и света" 
                                 icon={<SpeedIcon />} 
-                                linkTo="/meter-readings" 
+                                linkTo="/meters" 
                                 color={theme.palette.primary.main} 
                             />
                             <QuickActionCard 
                                 title="Оплатить счета" 
                                 subtitle="Коммунальные услуги" 
                                 icon={<ReceiptIcon />} 
-                                linkTo="/invoices" 
+                                linkTo="/my-invoices" 
                                 color={theme.palette.error.main} 
                             />
                             <QuickActionCard 
                                 title="Создать заявку" 
                                 subtitle="Ремонт и обслуживание" 
                                 icon={<BuildIcon />} 
-                                linkTo="/requests/new" 
+                                linkTo="/requests" 
                                 color={theme.palette.warning.main} 
                             />
                             <QuickActionCard 

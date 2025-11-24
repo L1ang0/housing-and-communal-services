@@ -9,10 +9,5 @@ import java.util.Optional;
 
 @Repository
 public interface RoleRepository extends JpaRepository<Role, Long> {
-    /**
-     * Находит роль по ее имени (enum).
-     * @param name Имя роли (ERole).
-     * @return Optional<Role>
-     */
     Optional<Role> findByName(ERole name);
 }

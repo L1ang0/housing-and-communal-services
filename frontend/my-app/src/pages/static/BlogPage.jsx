@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { 
   Box, Typography, Grid, Card, CardContent, CardMedia, CardActions,
   Button, Container, Chip, Collapse, IconButton, Paper, Divider,
   List, ListItem, ListItemButton, ListItemText, useTheme, alpha,
-  Dialog, DialogTitle, DialogContent, TextField, DialogActions, Fab, Tooltip, CircularProgress, Alert
+  Dialog, DialogTitle, DialogContent, TextField, DialogActions, Fab, Tooltip, CircularProgress, Alert, Snackbar
 } from '@mui/material';
 import {
   RssFeed as RssFeedIcon, CalendarToday as CalendarTodayIcon,
@@ -11,9 +11,11 @@ import {
   TrendingUp as TrendingUpIcon, Notifications as NotificationsIcon, Email as EmailIcon,
   Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon
 } from '@mui/icons-material';
+import axios from 'axios'; 
 import { keyframes } from '@mui/material/styles';
 import { useAuth } from '../../shared/hooks/useAuth';
 import { getAllPosts, createPost, updatePost, deletePost } from '../../shared/api/blog';
+import { useLocation } from 'react-router-dom';
 
 // --- СТИЛИ И АНИМАЦИИ (из вашего кода) ---
 const pulseAnimation = keyframes`
@@ -217,6 +219,19 @@ export function BlogPage() {
 
   const [featuredExpanded, setFeaturedExpanded] = useState(false);
 
+  const [email, setEmail] = useState('');
+  const [isSubscribing, setIsSubscribing] = useState(false);
+  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'info' });
+  const location = useLocation();
+  const subscribeRef = useRef(null);
+
+
+  useEffect(() => {
+    if (location.hash === '#subscribe-form' && subscribeRef.current) {
+      subscribeRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [location]);
+
   useEffect(() => {
     fetchPosts();
   }, []);
@@ -263,6 +278,28 @@ export function BlogPage() {
     }
   };
   
+  const handleSubscribe = async (e) => {
+    e.preventDefault();
+    if (!email) {
+        showSnackbar('Пожалуйста, введите ваш email.', 'warning');
+        return;
+    }
+    setIsSubscribing(true);
+    try {
+        const response = await axios.post('/api/subscribe', { email });
+        showSnackbar(response.data.message || 'Вы успешно подписаны!', 'success');
+        setEmail(''); // Очищаем поле после успеха
+    } catch (err) {
+        showSnackbar(err.response?.data?.message || 'Произошла ошибка.', 'error');
+    } finally {
+        setIsSubscribing(false);
+    }
+};
+
+const showSnackbar = (message, severity) => {
+    setSnackbar({ open: true, message, severity });
+};
+
   // --- Используем useMemo для оптимизации ---
   const categories = useMemo(() => [...new Set(allPosts.map(p => p.category))], [allPosts]);
   
@@ -574,17 +611,13 @@ export function BlogPage() {
 
         {/* Блок подписки на рассылку */}
         <Paper
+        ref={subscribeRef}
+        id="subscribe-form"
           sx={{
-            mt: 5,
-            mb: 5,
-            p: { xs: 4, md: 6 }, 
-            borderRadius: 4,
+            mt: 5, mb: 5, p: { xs: 4, md: 6 }, borderRadius: 4,
             background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.secondary.main} 100%)`,
-            color: 'white', 
-            textAlign: 'center',
-            position: 'relative',
-            overflow: 'hidden',
-            boxShadow: '0 20px 40px rgba(0,0,0,0.15)'
+            color: 'white', textAlign: 'center', position: 'relative',
+            overflow: 'hidden', boxShadow: '0 20px 40px rgba(0,0,0,0.15)'
           }}
         >
           <Box sx={{
@@ -635,61 +668,39 @@ export function BlogPage() {
               Подпишитесь на нашу рассылку, чтобы получать самые важные новости и объявления прямо на вашу почту.
             </Typography>
             
-            <Box component="form" sx={{ 
-              display: 'flex', 
-              justifyContent: 'center', 
-              mt: 4,
-              flexDirection: { xs: 'column', sm: 'row' },
-              gap: 2,
-              maxWidth: '500px',
-              mx: 'auto'
-            }}>
-              <TextField
+            <Box component="form" onSubmit={handleSubscribe} sx={{ display: 'flex', justifyContent: 'center', mt: 4, flexDirection: { xs: 'column', sm: 'row' }, gap: 2, maxWidth: '500px', mx: 'auto' }}>
+            <TextField
                 variant="filled"
                 label="Ваш Email"
                 type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
                 sx={{ 
-                  flexGrow: 1,
-                  '& .MuiFilledInput-root': { 
-                    backgroundColor: 'rgba(255,255,255,0.15)', 
-                    borderRadius: '12px',
-                    border: '2px solid rgba(255,255,255,0.2)',
-                    color: 'white',
-                    '&:hover, &.Mui-focused': {
-                      backgroundColor: 'rgba(255,255,255,0.2)',
-                      borderColor: 'rgba(255,255,255,0.4)'
-                    }
-                  },
-                  '& .MuiInputLabel-root': { color: 'rgba(255,255,255,0.8)' },
-                  '& .MuiInputBase-input': { color: 'white' }
+                    flexGrow: 1,
+                    '& .MuiFilledInput-root': { backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: '12px', border: '2px solid rgba(255,255,255,0.2)', color: 'white', '&:hover, &.Mui-focused': { backgroundColor: 'rgba(255,255,255,0.2)', borderColor: 'rgba(255,255,255,0.4)' } },
+                    '& .MuiInputLabel-root': { color: 'rgba(255,255,255,0.8)' },
+                    '& .MuiInputBase-input': { color: 'white' }
                 }}
-              />
+            />
               <Button
                 type="submit"
                 variant="contained"
-                endIcon={<NotificationsIcon />}
-                sx={{ 
-                  borderRadius: '12px', 
-                  px: 4, 
-                  py: 2,
-                  backgroundColor: 'white', 
-                  color: 'primary.main',
-                  fontWeight: 'bold',
-                  minWidth: '160px',
-                  '&:hover': { 
-                    backgroundColor: '#f5f5f5',
-                    transform: 'translateY(-2px)',
-                    boxShadow: '0 8px 20px rgba(0,0,0,0.2)'
-                  },
-                  transition: 'all 0.3s ease'
-                }}
-              >
-                Подписаться
-              </Button>
+                endIcon={isSubscribing ? <CircularProgress size={20} color="inherit" /> : <NotificationsIcon />}
+                disabled={isSubscribing}
+                sx={{ borderRadius: '12px', px: 4, py: 2, backgroundColor: 'white', color: 'primary.main', fontWeight: 'bold', minWidth: '160px', '&:hover': { backgroundColor: '#f5f5f5', transform: 'translateY(-2px)', boxShadow: '0 8px 20px rgba(0,0,0,0.2)' }, transition: 'all 0.3s ease' }}
+            >
+                {isSubscribing ? 'Подписка...' : 'Подписаться'}
+            </Button>
             </Box>
-          </Box>
-          </Paper>
+        </Box>
+    </Paper>
       </Container>
+      <Snackbar open={snackbar.open} autoHideDuration={6000} onClose={() => setSnackbar({...snackbar, open: false})}>
+                <Alert onClose={() => setSnackbar({...snackbar, open: false})} severity={snackbar.severity}>
+                    {snackbar.message}
+                </Alert>
+            </Snackbar>
     </Box>
   );
 }

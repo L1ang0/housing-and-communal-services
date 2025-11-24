@@ -1,6 +1,5 @@
 package ed.jkhapp.dto;
 
-// Простой класс для приема данных при логине
 public class LoginRequestDto {
     private String username;
     private String password;

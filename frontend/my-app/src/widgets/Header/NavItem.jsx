@@ -42,8 +42,8 @@ export const NavItem = ({ item }) => {
         color="inherit"
         sx={{
           borderRadius: '19px', textTransform: 'none', fontWeight: 600,
-          px: { md: 1.8, lg: 2.2 }, py: { md: 0.7, lg: 0.9 },
-          minWidth: 'auto', fontSize: { md: '0.78rem', lg: '0.88rem' },
+          px: { md: 1.8, lg: 2.0 }, py: { md: 0.7, lg: 0.65 },
+          minWidth: 'auto', fontSize: { md: '0.78rem', lg: '0.93rem', xl: '0.89rem' },
           color: isActive ? '#1976d2' : 'white',
           backgroundColor: isActive ? 'white' : 'transparent',
           boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.15)' : 'none',

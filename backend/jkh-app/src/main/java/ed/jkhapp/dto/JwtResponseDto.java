@@ -2,7 +2,6 @@ package ed.jkhapp.dto;
 
 import java.util.List;
 
-// Класс для отправки токена и данных пользователя на фронтенд
 public class JwtResponseDto {
     private String token;
     private String type = "Bearer";

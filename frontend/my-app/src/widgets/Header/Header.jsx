@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   AppBar, Toolbar, Button, Typography, Box, IconButton, Avatar, Menu, MenuItem, Divider, Tooltip, 
-  ListItemIcon, CircularProgress, List, ListItemText, ListItem, Popover, Badge 
+  ListItemIcon, CircularProgress, List, ListItemText, ListItem, Popover, Badge
 } from '@mui/material';
 import {
   Home as HomeIcon,
@@ -18,6 +18,9 @@ import {
   DomainVerification as DomainVerificationIcon,
   KeyboardArrowDown as KeyboardArrowDownIcon,
   Money as MoneyIcon,
+  Speed as SpeedIcon,
+  ListAlt as ListAltIcon
+  
 } from '@mui/icons-material';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../shared/hooks/useAuth';
@@ -38,6 +41,9 @@ export function Header() {
   const [loadingNotifications, setLoadingNotifications] = useState(false);
   const status = useActivity();
   const unreadCount = notifications.filter(n => !n.read).length;
+
+  const { hasRole } = useAuth();
+  const isAdminOrEmployee = hasRole('ROLE_ADMIN') || hasRole('ROLE_EMPLOYEE');
 
   // Загружаем уведомления, когда пользователь залогинен
   useEffect(() => {
@@ -81,54 +87,101 @@ export function Header() {
     }
   };
   
-  // --- Пункты навигации ---
+ // --- Пункты навигации ---
   
-  // Создаем массив, который будем наполнять в зависимости от роли
-    // Создаем базовый массив только с "Главной"
-    const navItems = [
-      { name: 'Главная', path: '/', icon: <HomeIcon /> },
-    ];
-  
-    // Добавляем кнопки только если пользователь аутентифицирован
-    if (isAuthenticated) {
-      
-      // --- НАЧАЛО ИСПРАВЛЕНИЙ ---
-  
+ const navItems = [
+  { name: 'Главная', path: '/', icon: <HomeIcon /> },
+];
+
+// Добавляем кнопки только если пользователь аутентифицирован
+if (isAuthenticated) {
+
+  const isResident = hasRole('ROLE_RESIDENT');
+  const isEmployee = hasRole('ROLE_EMPLOYEE');
+  const isAdmin = hasRole('ROLE_ADMIN');
+  const isStaff = isAdmin || isEmployee; // Является ли сотрудником или админом
+
+  // --- ФОРМИРОВАНИЕ МЕНЮ "ОБЪЕКТЫ" ---
+  if (isResident || isStaff) {
+    const objectsMenu = { 
+      name: 'Объекты', 
+      icon: <ApartmentIcon />,
+      children: [] 
+    };
+    // Если это сотрудник/админ, добавляем админские ссылки
+    if (isStaff) {
+      objectsMenu.children.push({ name: 'Все объекты', path: '/admin/all-units', icon: <PeopleAltIcon /> });
+      objectsMenu.children.push({ name: 'Мои объекты', path: '/my-units', icon: <AccountCircleIcon /> });
       if (isAdmin) {
-        // --- Меню для АДМИНА ---
-        navItems.push({ 
-          name: 'Объекты', 
-          icon: <ApartmentIcon />,
-          children: [
-            { name: 'Все объекты', path: '/admin/all-units', icon: <PeopleAltIcon /> },
-            { name: 'Заявки на объекты', path: '/admin/unit-requests', icon: <DomainVerificationIcon /> },
-            { name: 'Мои объекты', path: '/my-units', icon: <AccountCircleIcon /> },
-          ]
-        });
-        navItems.push({ name: 'Пользователи', path: '/users', icon: <PeopleAltIcon /> });
-        navItems.push({ name: 'Биллинг', path: 'admin/billing', icon: <MoneyIcon />})
-      } else if (isEmployee) {
-        // --- Меню для СОТРУДНИКА (который не является админом) ---
-        navItems.push({ 
-          name: 'Объекты', 
-          icon: <ApartmentIcon />,
-          children: [
-            { name: 'Все объекты', path: '/admin/all-units', icon: <PeopleAltIcon /> },
-            { name: 'Мои объекты', path: '/my-units', icon: <AccountCircleIcon /> },
-          ]
-        });
-  
-      } else {
-        // --- Меню для обычного ЖИЛЬЦА ---
-        navItems.push({ name: 'Мои объекты', path: '/my-units', icon: <ApartmentIcon /> });
+        objectsMenu.children.push({ name: 'Заявки на объекты', path: '/admin/unit-requests', icon: <DomainVerificationIcon /> });
       }
-      
-      // --- КОНЕЦ ИСПРАВЛЕНИЙ ---
-  
-      // Добавляем общие кнопки, которые видны всем залогиненным
-      navItems.push({ name: 'Заявки', path: '/requests', icon: <DescriptionIcon /> });
-      navItems.push({ name: 'Счета', path: '/invoices', icon: <ReceiptIcon /> });
     }
+    // Если есть роль жильца, добавляем пользовательскую ссылку
+    if (isResident) {
+      objectsMenu.children.push({ name: 'Мои объекты', path: '/my-units', icon: <AccountCircleIcon /> });
+    }
+    
+    // Если в меню только один пункт, делаем его обычной кнопкой, а не выпадающим списком
+    if (objectsMenu.children.length === 1) {
+      navItems.push({ ...objectsMenu.children[0], name: 'Мои объекты', icon: <ApartmentIcon /> });
+    } else {
+      navItems.push(objectsMenu);
+    }
+  }
+
+  // --- ФОРМИРОВАНИЕ МЕНЮ "СЧЕТА / BILLING" ---
+  if (isResident || isStaff) {
+      const billingMenu = {
+          name: 'Счета',
+          icon: <ReceiptIcon />,
+          children: []
+      };
+      if (isStaff) {
+          billingMenu.children.push({ name: 'Все счета', path: '/admin/invoices', icon: <ListAltIcon /> });
+      }
+      if (isResident) {
+          billingMenu.children.push({ name: 'Мои счета', path: '/my-invoices', icon: <ReceiptIcon /> });
+      }
+
+      if (billingMenu.children.length === 1) {
+          // Если у пользователя только один пункт (или "Мои счета", или "Все счета"), показываем как кнопку
+          navItems.push(billingMenu.children[0]);
+      } else {
+          navItems.push(billingMenu);
+      }
+  }
+
+  // --- ФОРМИРОВАНИЕ МЕНЮ "ПРИБОРЫ УЧЕТА" ---
+  if (isResident || isStaff) {
+      const metersMenu = {
+          name: 'Приборы учета',
+          icon: <SpeedIcon />,
+          children: []
+      };
+      if (isStaff) {
+          metersMenu.children.push({ name: 'Управление счетчиками', path: '/admin/meters', icon: <SettingsIcon /> });
+      }
+      if (isResident) {
+          metersMenu.children.push({ name: 'Подача показаний', path: '/meters', icon: <SpeedIcon /> });
+      }
+
+      if (metersMenu.children.length === 1) {
+          // Если только один пункт, показываем как кнопку
+          navItems.push(metersMenu.children[0]);
+      } else {
+          navItems.push(metersMenu);
+      }
+  }
+
+  // --- ПУНКТЫ ТОЛЬКО ДЛЯ АДМИНА (ROLE_ADMIN) ---
+  if (isAdmin) {
+    navItems.push({ name: 'Пользователи', path: '/users', icon: <PeopleAltIcon /> });
+    navItems.push({ name: 'Настройки биллинга', path: '/admin/billing', icon: <MoneyIcon /> });
+  }
+
+  // --- ОБЩИЕ ПУНКТЫ ДЛЯ ВСЕХ АВТОРИЗОВАННЫХ ---
+  navItems.push({ name: 'Заявки', path: '/requests', icon: <DescriptionIcon /> });
+}
 
   // Обновление времени каждую секунду
   useEffect(() => {
@@ -225,7 +278,7 @@ export function Header() {
           xs: '100px',
           sm: '100px',
           md: '100px', // На средних экранах ширина будет по гриду
-          lg: '80px'  // Фиксированная ширина на больших экранах
+          lg: '94px'  // Фиксированная ширина на больших экранах
         },
         position: 'relative'
       }}>
@@ -266,8 +319,8 @@ export function Header() {
               src="/logo.png" 
               alt="HomeHub Logo" 
               style={{ 
-                width: '70%',
-                height: '70%',
+                width: '120%',
+                height: '120%',
                 objectFit: 'contain',
                 display: 'block'
               }} 
@@ -280,7 +333,7 @@ export function Header() {
               letterSpacing: '0.5px',
               display: { xs: 'none', sm: 'block' },
               textShadow: '0 2px 4px rgba(0, 0, 0, 0.1)',
-              fontSize: { sm: '1.0rem', md: '1.5rem', lg: '2.125rem' }
+              fontSize: { sm: '1.0rem', md: '1.5rem', lg: '2.325rem' }
             }}
           >
             HomeHub
@@ -307,10 +360,10 @@ export function Header() {
           transform: 'translateX(-50%)',
           background: 'rgba(255, 255, 255, 0.1)',
           borderRadius: '25px',
-          padding: '4px',
+          padding: '3px',
           backdropFilter: 'blur(10px)',
           border: '1px solid rgba(255, 255, 255, 0.2)',
-          maxWidth: { sm: '600px', md: '600px', lg: '600px', xl: '700px' },
+          maxWidth: { sm: '600px', md: '700px', lg: '900px', xl: '680px' },
           flexWrap: 'wrap',
           justifyContent: 'center'
         }}>
@@ -330,7 +383,7 @@ export function Header() {
         background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.10) 100%)',
         backdropFilter: 'blur(20px)',
         borderRadius: '18px',
-        padding: '6px 12px',
+        padding: '9px 18px',
         border: '1px solid rgba(255, 255, 255, 0.25)',
         boxShadow: `
           0 6px 25px rgba(31, 38, 135, 0.3),
@@ -611,8 +664,8 @@ export function Header() {
               }
               alt={user.fullName || ''}
               sx={{
-                width: 65,
-                height: 65,
+                width: 72,
+                height: 72,
                 border: '2px solid white',
                 backgroundColor: 'rgba(255, 255, 255, 0.2)',
               }}
@@ -628,7 +681,7 @@ export function Header() {
         sx={{
           position: 'absolute',
           top: '85%',
-          right: 45,
+          right: 50,
           transform: 'translateY(-50%)',
         }}
       >
@@ -666,7 +719,6 @@ export function Header() {
         </Tooltip>
       </Box>
 
-      {/* --- НАЧАЛО ИСПРАВЛЕННОГО БЛОКА POPOVER --- */}
       <Popover
         open={Boolean(notificationsAnchorEl)}
         onClose={handleNotificationsClose} // <-- Используем правильный обработчик

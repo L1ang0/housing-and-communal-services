@@ -21,7 +21,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -106,7 +105,6 @@ public class AuthService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Пользователь с таким email не найден: " + email));
 
-        // Генерируем случайный, безопасный токен
         String token = UUID.randomUUID().toString();
         PasswordResetToken myToken = new PasswordResetToken();
         myToken.setToken(token);
@@ -114,7 +112,6 @@ public class AuthService {
         myToken.setExpiryDate(LocalDateTime.now().plusHours(24)); // Токен действует 24 часа
         tokenRepository.save(myToken);
 
-        // Формируем ссылку и отправляем email
         String resetLink = "http://localhost:3000/auth/reset-password?token=" + token;
         String message = "Здравствуйте, " + user.getFullName() + "!\n\n"
                 + "Для сброса пароля для вашего аккаунта в HomeHub, пожалуйста, перейдите по ссылке ниже:\n"
@@ -123,24 +120,20 @@ public class AuthService {
         emailService.sendSimpleMessage(user.getEmail(), "Сброс пароля для HomeHub", message);
     }
 
-    // ДОБАВЬТЕ ЭТОТ НОВЫЙ МЕТОД
     @Transactional
     public void resetPassword(String token, String newPassword) {
         PasswordResetToken resetToken = tokenRepository.findByToken(token)
                 .orElseThrow(() -> new BadRequestException("Неверный токен сброса пароля."));
 
-        // Проверяем, не истек ли срок действия токена
         if (resetToken.getExpiryDate().isBefore(LocalDateTime.now())) {
             tokenRepository.delete(resetToken);
             throw new BadRequestException("Срок действия токена истек.");
         }
 
-        // Находим пользователя, меняем ему пароль и сохраняем
         User user = resetToken.getUser();
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);
 
-        // Удаляем использованный токен
         tokenRepository.delete(resetToken);
     }
 }

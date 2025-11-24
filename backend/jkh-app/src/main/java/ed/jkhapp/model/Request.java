@@ -45,7 +45,7 @@ public class Request {
     private User assignee;
 
     @OneToMany(mappedBy = "request", cascade = CascadeType.ALL, orphanRemoval = true)
-    @OrderBy("createdAt ASC") // Сортируем комментарии по дате
+    @OrderBy("createdAt ASC")
     private List<RequestComment> comments = new ArrayList<>();
 
     @PreUpdate
@@ -53,7 +53,6 @@ public class Request {
         updatedAt = LocalDateTime.now();
     }
 
-    // Конструкторы
     public Request() {
     }
 
@@ -68,7 +67,6 @@ public class Request {
         this.createdAt = LocalDateTime.now();
     }
 
-    // Геттеры
     public Long getId() {
         return id;
     }
@@ -105,7 +103,6 @@ public class Request {
         return updatedAt;
     }
 
-    // Сеттеры
     public void setId(Long id) {
         this.id = id;
     }

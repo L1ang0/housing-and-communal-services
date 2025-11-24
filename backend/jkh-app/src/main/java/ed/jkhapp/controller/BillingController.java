@@ -4,69 +4,79 @@ import ed.jkhapp.dto.ServiceTypeDto;
 import ed.jkhapp.dto.TariffDto;
 import ed.jkhapp.service.BillingService;
 import org.springframework.http.ResponseEntity;
+import ed.jkhapp.service.InvoiceService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
-@RequestMapping("/billing") // Без /api, по нашей договоренности
-@PreAuthorize("hasRole('ADMIN')")
+@RequestMapping("/billing")
 public class BillingController {
 
     private final BillingService billingService;
+    private final InvoiceService invoiceService;
 
-    public BillingController(BillingService billingService) {
+    public BillingController(BillingService billingService, InvoiceService invoiceService) {
         this.billingService = billingService;
+        this.invoiceService = invoiceService;
     }
 
-    // --- Эндпоинты для Услуг ---
-
     @GetMapping("/services")
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
     public ResponseEntity<List<ServiceTypeDto>> getAllServiceTypes() {
         return ResponseEntity.ok(billingService.getAllServiceTypes());
     }
 
     @PostMapping("/services")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ServiceTypeDto> createServiceType(@RequestBody ServiceTypeDto dto) {
         return ResponseEntity.ok(billingService.createServiceType(dto));
     }
 
-    // --- Эндпоинты для Тарифов ---
-
     @GetMapping("/services/{serviceId}/tariffs")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<TariffDto>> getTariffsForService(@PathVariable Long serviceId) {
         return ResponseEntity.ok(billingService.getTariffsForService(serviceId));
     }
 
     @PostMapping("/tariffs")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<TariffDto> createTariff(@RequestBody TariffDto dto) {
         return ResponseEntity.ok(billingService.createTariff(dto));
     }
 
-    // --- НОВЫЙ ЭНДПОИНТ: Обновление услуги ---
     @PutMapping("/services/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ServiceTypeDto> updateServiceType(@PathVariable Long id, @RequestBody ServiceTypeDto dto) {
         return ResponseEntity.ok(billingService.updateServiceType(id, dto));
     }
 
-    // --- НОВЫЙ ЭНДПОИНТ: Удаление услуги ---
     @DeleteMapping("/services/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> deleteServiceType(@PathVariable Long id) {
         billingService.deleteServiceType(id);
-        return ResponseEntity.noContent().build(); // 204 No Content - стандартный ответ на успешное удаление
+        return ResponseEntity.noContent().build();
     }
 
-    // --- НОВЫЙ ЭНДПОИНТ: Обновление тарифа ---
     @PutMapping("/tariffs/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<TariffDto> updateTariff(@PathVariable Long id, @RequestBody TariffDto dto) {
         return ResponseEntity.ok(billingService.updateTariff(id, dto));
     }
 
-    // --- НОВЫЙ ЭНДПОИНТ: Удаление тарифа ---
     @DeleteMapping("/tariffs/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> deleteTariff(@PathVariable Long id) {
         billingService.deleteTariff(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/invoices/generate-monthly")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> generateMonthlyInvoicesForAllAccounts() {
+        invoiceService.generateMonthlyInvoices();
+        return ResponseEntity.ok(Map.of("message", "Процесс генерации квитанций за прошлый месяц успешно запущен."));
     }
 }

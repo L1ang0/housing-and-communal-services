@@ -16,13 +16,12 @@ public class Invoice {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Связь с лицевым счетом, к которому относится эта квитанция
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "account_id", nullable = false)
     private PersonalAccount personalAccount;
 
     @Column(nullable = false)
-    private LocalDate period; // Первый день месяца, за который выписан счет
+    private LocalDate period;
 
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal totalAmount;
@@ -34,10 +33,14 @@ public class Invoice {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    @Column(precision = 10, scale = 2)
+    private BigDecimal penalty = BigDecimal.ZERO;
+
+    @Column(name = "last_penalty_notification_sent")
+    private LocalDate lastPenaltyNotificationSent;
+
     @OneToMany(mappedBy = "invoice", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<InvoiceLine> invoiceLines = new ArrayList<>();
-
-    // Конструкторы, Геттеры, Сеттеры...
 
     public Invoice() {
     }
@@ -97,4 +100,17 @@ public class Invoice {
     public void setInvoiceLines(List<InvoiceLine> invoiceLines) {
         this.invoiceLines = invoiceLines;
     }
+
+    public BigDecimal getPenalty() {
+        return penalty == null ? BigDecimal.ZERO : penalty;
+    }
+    public void setPenalty(BigDecimal penalty) { this.penalty = penalty; }
+
+    @Transient
+    public BigDecimal getTotalAmountWithPenalty() {
+        return totalAmount.add(getPenalty());
+    }
+
+    public LocalDate getLastPenaltyNotificationSent() { return lastPenaltyNotificationSent; }
+    public void setLastPenaltyNotificationSent(LocalDate lastPenaltyNotificationSent) { this.lastPenaltyNotificationSent = lastPenaltyNotificationSent; }
 }

@@ -3,7 +3,6 @@ package ed.jkhapp.model;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.Objects;
 
 @Entity
 @Table(name = "tariffs")
@@ -21,12 +20,10 @@ public class Tariff {
     private BigDecimal price;
 
     @Column(nullable = false)
-    private String unitOfMeasurement; // например, "куб. м", "кв. м", "чел."
+    private String unitOfMeasurement;
 
     @Column(nullable = false)
-    private LocalDate effectiveDate; // Дата, с которой тариф вступает в силу
-
-    // Конструкторы, Геттеры, Сеттеры, equals и hashCode
+    private LocalDate effectiveDate;
 
     public Tariff() {
     }

@@ -1,5 +1,6 @@
 package ed.jkhapp.service;
 
+import ed.jkhapp.dto.ChangePasswordDto;
 import ed.jkhapp.dto.UserDto;
 import ed.jkhapp.dto.UserUpdateDto;
 import ed.jkhapp.exception.BadRequestException;
@@ -14,10 +15,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ed.jkhapp.repository.RoleRepository;
 import org.springframework.web.multipart.MultipartFile;
-import org.hibernate.Hibernate; // <-- ВАЖНЫЙ ИМПОРТ
-import java.util.ArrayList;   // <-- ВАЖНЫЙ ИМПОРТ
+import org.hibernate.Hibernate;
+import java.util.ArrayList;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -28,18 +29,21 @@ public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final FileStorageService fileStorageService;
+    private final PasswordEncoder passwordEncoder;
 
-    public UserServiceImpl(UserRepository userRepository, RoleRepository roleRepository, FileStorageService fileStorageService) {
+    public UserServiceImpl(UserRepository userRepository, RoleRepository roleRepository,
+                           FileStorageService fileStorageService, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.fileStorageService = fileStorageService;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
-    @Transactional(readOnly = true) // <-- @Transactional здесь КЛЮЧЕВОЙ
+    @Transactional(readOnly = true)
     public List<UserDto> getAllUsers() {
         return userRepository.findAll().stream()
-                .map(this::mapToDto) // Вызываем исправленный маппер
+                .map(this::mapToDto)
                 .collect(Collectors.toList());
     }
 
@@ -47,10 +51,8 @@ public class UserServiceImpl implements UserService {
         if (authentication == null || !authentication.isAuthenticated()) {
             return false;
         }
-        // Получаем principal - объект с данными текущего пользователя
         UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
 
-        // Сравниваем ID из principal с ID из URL
         return userDetails.getId().equals(id);
     }
 
@@ -61,7 +63,7 @@ public class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         String filename = fileStorageService.store(file);
-        String avatarUrl = "/uploads/" + filename; // Формируем URL
+        String avatarUrl = "/uploads/" + filename;
 
         user.setAvatarUrl(avatarUrl);
         userRepository.save(user);
@@ -74,8 +76,7 @@ public class UserServiceImpl implements UserService {
     public void deleteUserAvatar(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-        // TODO: В будущем здесь можно добавить логику удаления старого файла с диска
-        user.setAvatarUrl(null); // Просто сбрасываем URL в null
+        user.setAvatarUrl(null);
         userRepository.save(user);
     }
 
@@ -104,23 +105,20 @@ public class UserServiceImpl implements UserService {
         user.setFullName(userUpdateDto.getFullName());
         user.setEmail(userUpdateDto.getEmail());
         user.setPhone(userUpdateDto.getPhone());
-        // Здесь можно добавить логику проверки уникальности email, если нужно
 
         User updatedUser = userRepository.save(user);
-        return mapToDto(updatedUser); // Используем ваш существующий маппер
+        return mapToDto(updatedUser);
     }
 
     @Override
     @Transactional
     public void deleteUser(Long id) {
-        // Проверяем, что пользователь не пытается удалить сам себя
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         UserDetailsImpl currentUser = (UserDetailsImpl) authentication.getPrincipal();
         if (currentUser.getId().equals(id)) {
             throw new BadRequestException("You cannot delete your own account.");
         }
 
-        // Перед удалением можно добавить проверки, например, что у пользователя нет привязанных квартир
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
         if (!user.getResidentialUnits().isEmpty()) {
@@ -128,6 +126,27 @@ public class UserServiceImpl implements UserService {
         }
 
         userRepository.deleteById(id);
+    }
+
+    @Override
+    @Transactional
+    public void changeUserPassword(Long userId, ChangePasswordDto dto) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        // 1. Проверяем, совпадает ли введенный старый пароль с тем, что в базе
+        if (!passwordEncoder.matches(dto.oldPassword(), user.getPassword())) {
+            throw new BadRequestException("Неверный текущий пароль.");
+        }
+
+        // 2. Проверяем, не совпадает ли новый пароль со старым
+        if (passwordEncoder.matches(dto.newPassword(), user.getPassword())) {
+            throw new BadRequestException("Новый пароль не должен совпадать со старым.");
+        }
+
+        // 3. Хешируем и сохраняем новый пароль
+        user.setPassword(passwordEncoder.encode(dto.newPassword()));
+        userRepository.save(user);
     }
 
 //    @Override
@@ -173,18 +192,15 @@ public class UserServiceImpl implements UserService {
 
     @Transactional
     public UserDto updateUserRoles(Long userId, Set<String> strRoles) {
-        // Проверяем, что админ не пытается изменить свои собственные роли через этот метод
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         UserDetailsImpl currentUser = (UserDetailsImpl) authentication.getPrincipal();
         if (currentUser.getId().equals(userId)) {
             throw new BadRequestException("Admins cannot change their own roles through this endpoint.");
         }
 
-        // Находим пользователя
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
 
-        // Преобразуем строки ("ROLE_ADMIN") в объекты Role
         Set<Role> roles = strRoles.stream()
                 .map(roleName -> {
                     ERole eRole = ERole.valueOf(roleName);
@@ -193,7 +209,6 @@ public class UserServiceImpl implements UserService {
                 })
                 .collect(Collectors.toSet());
 
-        // Устанавливаем новый набор ролей
         user.setRoles(roles);
         User updatedUser = userRepository.save(user);
 
@@ -225,13 +240,10 @@ public class UserServiceImpl implements UserService {
                     .collect(Collectors.toSet()));
         }
 
-        // --- ВОТ ГЛАВНОЕ ИСПРАВЛЕНИЕ ---
-        // Явно инициализируем "ленивую" коллекцию ВНУТРИ активной транзакции
         if (user.getResidentialUnits() != null) {
             Hibernate.initialize(user.getResidentialUnits());
             dto.setResidentialUnits(user.getResidentialUnits());
         } else {
-            // Гарантируем, что поле никогда не будет null
             dto.setResidentialUnits(new ArrayList<>());
         }
 

@@ -19,7 +19,9 @@ import {
   ExpandMore as ExpandMoreIcon,
   ContentCopy as ContentCopyIcon,
   SquareFoot as SquareFootIcon,
-  CalendarToday as CalendarTodayIcon
+  CalendarToday as CalendarTodayIcon,
+  Person as PersonIcon,
+  People
 } from '@mui/icons-material';
 import { getMyUnits, requestNewUnit } from '../../shared/api/units';
 
@@ -141,7 +143,8 @@ export function MyUnitsPage() {
         apartmentNumber: '',
         personalAccount: '',
         confirmationCode: '',
-        area: ''
+        area: '',
+        residentsCount: '1'
     });
 
     useEffect(() => {
@@ -181,11 +184,12 @@ export function MyUnitsPage() {
         try {
             const dataToSend = { 
                 ...formValues, 
-                area: parseFloat(formValues.area) || 0 
+                area: parseFloat(formValues.area) || 0,
+                residentsCount: parseInt(formValues.residentsCount, 10) || 1
             };
             const response = await requestNewUnit(dataToSend);
             setSuccess(response.data || 'Заявка успешно отправлена!');
-            setFormValues({ address: '', apartmentNumber: '', personalAccount: '', confirmationCode: '', area: '' });
+            setFormValues({ address: '', apartmentNumber: '', personalAccount: '', confirmationCode: '', area: '', residentsCount: '1'  });
             fetchMyUnits();
         } catch (err) {
             if (err.response && err.response.data?.message?.includes('Duplicate entry')) {
@@ -422,6 +426,18 @@ export function MyUnitsPage() {
                                 value={formValues.confirmationCode}
                                 onChange={handleChange}
                             />
+                        </Grid>
+                        <Grid item xs={12} sm={6}>
+                             <StyledTextField 
+                                 required 
+                                 name="residentsCount" 
+                                 label="Кол-во проживающих" 
+                                 type="number"
+                                 startIcon={<PersonIcon />} // <-- Используем иконку PersonIcon
+                                 value={formValues.residentsCount}
+                                 onChange={handleChange}
+                                 InputProps={{ inputProps: { min: 1 } }}
+                             />
                         </Grid>
                     </Grid>
                     
@@ -704,6 +720,24 @@ export function MyUnitsPage() {
                                                     <SquareFootIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
                                                     <Typography variant="body2">
                                                         Площадь: {unit.area} м²
+                                                    </Typography>
+                                                </Box>
+                                            )}
+
+                                            {unit.residentsCount && (
+                                                <Box 
+                                                    sx={{ 
+                                                        display: 'flex', 
+                                                        alignItems: 'center', 
+                                                        gap: 1,
+                                                        mb: 1,
+                                                        transition: 'all 0.3s ease',
+                                                        opacity: hoveredCard === unit.id ? 1 : 0.8
+                                                    }}
+                                                >
+                                                    <PersonIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
+                                                    <Typography variant="body2">
+                                                        Количество жильцов: {unit.residentsCount} чел.
                                                     </Typography>
                                                 </Box>
                                             )}
@@ -1022,6 +1056,23 @@ export function MyUnitsPage() {
                                             </Typography>
                                         </Box>
                                     )}
+                                    {unit.residentsCount && (
+                                                <Box 
+                                                    sx={{ 
+                                                        display: 'flex', 
+                                                        alignItems: 'center', 
+                                                        gap: 1,
+                                                        mb: 1,
+                                                        transition: 'all 0.3s ease',
+                                                        opacity: hoveredCard === unit.id ? 1 : 0.8
+                                                    }}
+                                                >
+                                                    <PersonIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
+                                                    <Typography variant="body2">
+                                                        Количество жильцов: {unit.residentsCount} чел.
+                                                    </Typography>
+                                                </Box>
+                                            )}
                                 </CardContent>
 
                                 <Collapse in={expandedUnitId === unit.id} timeout="auto" unmountOnExit>

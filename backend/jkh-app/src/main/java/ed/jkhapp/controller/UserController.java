@@ -3,8 +3,8 @@ package ed.jkhapp.controller;
 import ed.jkhapp.dto.MessageResponseDto;
 import ed.jkhapp.dto.UserDto;
 import ed.jkhapp.dto.UserUpdateDto;
-import ed.jkhapp.model.enums.ERole;
 import ed.jkhapp.service.UserDetailsImpl;
+import ed.jkhapp.dto.ChangePasswordDto;
 import ed.jkhapp.service.UserService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -35,7 +35,6 @@ public class UserController {
     }
 
     @GetMapping("/{id}")
-// --- ИЗМЕНИТЕ ЭТУ СТРОКУ ---
     @PreAuthorize(value = "hasRole('ADMIN') or @userServiceImpl.isCurrentUser(authentication, #id)")
     public ResponseEntity<UserDto> getUserById(@PathVariable Long id) {
         UserDto userDto = userService.getUserById(id);
@@ -65,28 +64,14 @@ public class UserController {
         return ResponseEntity.ok(updatedUser);
     }
 
-//    @PostMapping("/{id}/grant-admin")
-//    @PreAuthorize("hasRole('ADMIN')")
-//    public ResponseEntity<?> grantAdminRole(@PathVariable Long id) {
-//        userService.changeUserRole(id, ERole.ROLE_ADMIN, true);
-//        return ResponseEntity.ok(new MessageResponseDto("Admin role granted."));
-//    }
-//
-//    @PostMapping("/{id}/revoke-admin")
-//    @PreAuthorize("hasRole('ADMIN')")
-//    public ResponseEntity<?> revokeAdminRole(@PathVariable Long id) {
-//        userService.changeUserRole(id, ERole.ROLE_ADMIN, false);
-//        return ResponseEntity.ok(new MessageResponseDto("Admin role revoked."));
-//    }
-
-    @PutMapping("/{id}/enable") // <-- Убедитесь, что это PUT
+    @PutMapping("/{id}/enable")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> enableUser(@PathVariable Long id) {
         userService.setUserEnabled(id, true);
         return ResponseEntity.ok(new MessageResponseDto("User enabled successfully!"));
     }
 
-    @PutMapping("/{id}/disable") // <-- Убедитесь, что это PUT
+    @PutMapping("/{id}/disable")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> disableUser(@PathVariable Long id) {
         userService.setUserEnabled(id, false);
@@ -111,5 +96,14 @@ public class UserController {
     public ResponseEntity<?> deleteAvatar(@AuthenticationPrincipal UserDetailsImpl userDetails) {
         userService.deleteUserAvatar(userDetails.getId());
         return ResponseEntity.ok(new MessageResponseDto("Avatar deleted successfully."));
+    }
+
+    @PostMapping("/me/change-password")
+    public ResponseEntity<?> changeCurrentUserPassword(
+            @AuthenticationPrincipal UserDetailsImpl userDetails,
+            @RequestBody ChangePasswordDto dto) {
+
+        userService.changeUserPassword(userDetails.getId(), dto);
+        return ResponseEntity.ok(new MessageResponseDto("Пароль успешно изменен."));
     }
 }

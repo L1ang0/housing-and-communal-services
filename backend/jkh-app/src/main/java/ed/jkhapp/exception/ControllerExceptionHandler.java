@@ -38,9 +38,8 @@ public class ControllerExceptionHandler {
   }
 
   @ExceptionHandler(DisabledException.class)
-  @ResponseStatus(HttpStatus.UNAUTHORIZED) // Возвращаем статус 401, как при любой ошибке входа
+  @ResponseStatus(HttpStatus.UNAUTHORIZED)
   public MessageResponseDto handleDisabledException(DisabledException ex, WebRequest request) {
-    // Возвращаем наш кастомный DTO с нужным сообщением
     return new MessageResponseDto("Ваш аккаунт заблокирован. Пожалуйста, обратитесь к администратору.");
   }
 

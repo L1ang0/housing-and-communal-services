@@ -74,3 +74,7 @@ export const uploadAvatar = (file) => {
 };
 
 export const deleteAvatar = () => axios.delete(`${API_URL}/me/avatar`);
+
+export const changePassword = (passwordData) => {
+  return axios.post(`${API_URL}/me/change-password`, passwordData);
+};

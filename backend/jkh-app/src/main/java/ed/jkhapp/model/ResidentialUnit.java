@@ -14,19 +14,22 @@ public class ResidentialUnit {
     private Long id;
 
     @Column(nullable = false, length = 255)
-    private String address; // Например, "ул. Ленина, д. 10"
+    private String address;
 
     @Column(length = 50)
-    private String apartmentNumber; // Например, "кв. 5"
+    private String apartmentNumber;
 
     @Column(unique = true, length = 100)
-    private String personalAccount; // Уникальный лицевой счет
+    private String personalAccount;
 
-    @Column(nullable = false, length = 100)
-    private String confirmationCode; // "Секретный код" с квитанции
+    @Column(length = 100)
+    private String confirmationCode;
 
     @Column(name = "area", nullable = false)
-    private Double area; // Площадь в м²
+    private Double area;
+
+    @Column(name = "residents_count", nullable = false, columnDefinition = "int default 1")
+    private int residentsCount = 1;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
@@ -37,15 +40,11 @@ public class ResidentialUnit {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
-    @JsonIgnore // Важно, чтобы избежать бесконечных циклов при сериализации
+    @JsonIgnore
     private User owner;
-
-    // Конструкторы
 
     public ResidentialUnit() {
     }
-
-    // Геттеры и сеттеры
 
     public Long getId() {
         return id;
@@ -117,5 +116,12 @@ public class ResidentialUnit {
 
     public void setArea(Double area) {
         this.area = area;
+    }
+    public int getResidentsCount() {
+        return residentsCount;
+    }
+
+    public void setResidentsCount(int residentsCount) {
+        this.residentsCount = residentsCount;
     }
 }

@@ -53,7 +53,7 @@ public class User {
             mappedBy = "owner",
             cascade = CascadeType.ALL,
             orphanRemoval = true,
-            fetch = FetchType.LAZY // Явно указываем ленивую загрузку
+            fetch = FetchType.LAZY
     )
     private List<ResidentialUnit> residentialUnits = new ArrayList<>();
 

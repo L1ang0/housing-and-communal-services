@@ -11,7 +11,6 @@ public class ErrorMessage {
   public ErrorMessage() {
   }
 
-  // ЭТОТ КОНСТРУКТОР ОТСУТСТВОВАЛ
   public ErrorMessage(int statusCode, Date timestamp, String message, String description) {
     this.statusCode = statusCode;
     this.timestamp = timestamp;
@@ -19,7 +18,6 @@ public class ErrorMessage {
     this.description = description;
   }
 
-  // Геттеры и сеттеры
   public int getStatusCode() {
     return statusCode;
   }
